@@ -201,6 +201,15 @@ export const nearestFinderSlot: Slot<boolean> = {
   parse: (raw) => raw === true,
 }
 
+export type SidebarSide = 'left' | 'right'
+
+/** Side of the zone map the place sidebar sits on in wide and landscape layouts. A per-device layout choice, so it is not synced. */
+export const sidebarSideSlot: Slot<SidebarSide> = {
+  key: 'sidebar-side',
+  empty: 'right',
+  parse: (raw) => (raw === 'left' ? 'left' : 'right'),
+}
+
 export function pinsSlot(placeId: string, mapId: string): Slot<CustomPin[]> {
   return { key: `pins:${placeId}:${mapId}`, empty: NO_PINS, parse: parsePins }
 }

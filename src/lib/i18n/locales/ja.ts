@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "全画面",
     "map.exitFullscreen": "全画面を終了",
     "map.exitFullscreenAria": "全画面マップを終了",
+    "map.sidebarToLeft": "サイドバーを左側に移動",
+    "map.sidebarToRight": "サイドバーを右側に移動",
     "map.worldMap": "ワールドマップ",
     "world.mapAlt": "ハイラルマップ",
     "world.stats": "統計",

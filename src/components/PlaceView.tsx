@@ -1,6 +1,28 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Check, EyeOff, Info, Link2, Maximize2, Minimize2, Search, Trash2, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  ArrowLeft,
+  Check,
+  EyeOff,
+  Info,
+  Link2,
+  Maximize2,
+  Minimize2,
+  PanelLeft,
+  PanelRight,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react'
 import { dataset, formatFloorLabel, isUnplaced, itemsOfPlace, matchesAge, startMapOf } from '../lib/data'
 import { floorToGrid, gridPoint, layoutFloors } from '../lib/floorGrid'
 import { useI18n, type TranslationKey } from '../lib/i18n'
@@ -25,6 +47,7 @@ import {
   prereqFilterEnabledSlot,
   removePin,
   setInList,
+  sidebarSideSlot,
   spoilerFreeSlot,
   toggleInList,
   updatePin,
@@ -185,6 +208,22 @@ function CopyPinLinkButton({ placeSlug, itemId }: { placeSlug: string; itemId: s
   )
 }
 
+/** Right-click on a zone map returns to the World Map. Text fields and touch long-presses keep their native behavior. */
+function useWorldMapOnContextMenu() {
+  const navigate = useNavigate()
+  return useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => {
+      const native = event.nativeEvent as globalThis.MouseEvent & { pointerType?: string }
+      if (native.pointerType === 'touch' || native.pointerType === 'pen') return
+      const target = event.target
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return
+      event.preventDefault()
+      void navigate({ to: '/' })
+    },
+    [navigate],
+  )
+}
+
 function Sidebar({
   place,
   progress,
@@ -202,8 +241,16 @@ function Sidebar({
 }) {
   const { t, tPlace, tRegion, tPlaceIntro } = useI18n()
   const [creditsOpen, setCreditsOpen] = useState(false)
+  const side = useStored(sidebarSideSlot)
+  // Portrait phones always stack the sidebar under the map; the setting applies to side-by-side layouts.
+  const sideClasses =
+    side === 'left'
+      ? 'max-lg:landscape:order-first max-lg:landscape:border-r lg:order-first lg:border-r'
+      : 'max-lg:landscape:border-l lg:border-l'
   return (
-    <aside className="hyrule-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto border-ink-700 bg-ink-900 max-lg:border-t max-lg:landscape:w-72 max-lg:landscape:flex-none max-lg:landscape:border-t-0 max-lg:landscape:border-l lg:w-96 lg:flex-none lg:border-l">
+    <aside
+      className={`hyrule-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto border-ink-700 bg-ink-900 max-lg:border-t max-lg:landscape:w-72 max-lg:landscape:flex-none max-lg:landscape:border-t-0 lg:w-96 lg:flex-none ${sideClasses}`}
+    >
       <header className="px-4 pt-3 pb-3">
         <div className="flex items-center justify-between gap-2">
           <Link to="/" className="inline-flex items-center gap-1 text-xs text-parchment-400 hover:text-parchment-50">
@@ -225,6 +272,15 @@ function Sidebar({
               </button>
             )}
             <LanguageSelector />
+            <button
+              type="button"
+              onClick={() => write(sidebarSideSlot, side === 'left' ? 'right' : 'left')}
+              aria-label={t(side === 'left' ? 'map.sidebarToRight' : 'map.sidebarToLeft')}
+              title={t(side === 'left' ? 'map.sidebarToRight' : 'map.sidebarToLeft')}
+              className="inline-flex cursor-pointer items-center rounded border border-ink-600 bg-ink-800/90 px-1.5 py-0.5 text-parchment-200 transition-colors hover:border-parchment-400 hover:bg-ink-700 hover:text-parchment-50 max-lg:portrait:hidden"
+            >
+              {side === 'left' ? <PanelRight size={12} aria-hidden /> : <PanelLeft size={12} aria-hidden />}
+            </button>
             {onEnterFullscreen && (
               <button
                 type="button"
@@ -652,6 +708,7 @@ function MappedPlace({
 }) {
   const { t, tPlace, tItemName } = useI18n()
   const navigate = useNavigate()
+  const backToWorldMap = useWorldMapOnContextMenu()
   const hasFloorGrid = place.kind === 'dungeon' && place.maps.length > 1
   const [showAllFloors, setShowAllFloors] = useState(false)
   const allFloors = hasFloorGrid && showAllFloors
@@ -1142,7 +1199,11 @@ function MappedPlace({
           : 'flex h-dvh flex-col bg-ink-950 max-lg:landscape:flex-row lg:flex-row'
       }
     >
-      <div ref={mapContainerRef} className="relative min-h-0 flex-[1.3] max-lg:landscape:flex-1 lg:flex-1">
+      <div
+        ref={mapContainerRef}
+        className="relative min-h-0 flex-[1.3] max-lg:landscape:flex-1 lg:flex-1"
+        onContextMenu={backToWorldMap}
+      >
         {allFloors ? (
           <FloorGrid
             place={place}
@@ -1408,6 +1469,7 @@ function MappedPlace({
 function MaplessPlace({ place, initialItemId }: { place: Place; initialItemId?: string }) {
   const { t, tItemName } = useI18n()
   const navigate = useNavigate()
+  const backToWorldMap = useWorldMapOnContextMenu()
   const tracker = useLichiiTracker({ trackPosition: false })
   const isLiveMemory = isLiveMemoryState(tracker.state)
   const items = useMemo(() => itemsOfPlace(place.id), [place.id])
@@ -1505,7 +1567,10 @@ function MaplessPlace({ place, initialItemId }: { place: Place; initialItemId?: 
 
   return (
     <main className="flex h-dvh flex-col bg-ink-950 max-lg:landscape:flex-row lg:flex-row">
-      <div className="relative grid flex-none place-items-center p-8 text-center max-lg:landscape:flex-1 lg:flex-1">
+      <div
+        className="relative grid flex-none place-items-center p-8 text-center max-lg:landscape:flex-1 lg:flex-1"
+        onContextMenu={backToWorldMap}
+      >
         <div className="max-w-sm rounded-lg border border-parchment-600/50 bg-ink-900 px-6 py-5">
           <h2 className="font-serif text-lg text-parchment-50">{t('place.noMapTitle')}</h2>
           <p className="mt-1 text-sm text-parchment-400">

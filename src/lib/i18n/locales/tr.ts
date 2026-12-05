@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "Tam ekran",
     "map.exitFullscreen": "Tam ekrandan çık",
     "map.exitFullscreenAria": "Tam ekran haritadan çık",
+    "map.sidebarToLeft": "Kenar çubuğunu sola taşı",
+    "map.sidebarToRight": "Kenar çubuğunu sağa taşı",
     "map.worldMap": "Dünya Haritası",
     "world.mapAlt": "Hyrule Haritası",
     "world.stats": "İstatistikler",

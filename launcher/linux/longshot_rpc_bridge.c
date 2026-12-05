@@ -114,6 +114,7 @@ static const char *classify_target_name(const char *name) {
     }
     if (strcasecmp(name, "hookshot") == 0 ||
         strcasecmp(name, "longshot") == 0 ||
+        strcasecmp(name, "longshot-game") == 0 ||
         strcasecmp(name, "heylisten") == 0) {
         return "longshot";
     }

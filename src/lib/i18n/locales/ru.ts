@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "На весь экран",
     "map.exitFullscreen": "Выйти из полноэкранного режима",
     "map.exitFullscreenAria": "Выйти из полноэкранной карты",
+    "map.sidebarToLeft": "Переместить боковую панель влево",
+    "map.sidebarToRight": "Переместить боковую панель вправо",
     "map.worldMap": "Карта мира",
     "world.mapAlt": "Карта Хайрула",
     "world.stats": "Статистика",

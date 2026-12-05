@@ -662,7 +662,7 @@ namespace OcarinaAtlasLauncher
 
         public static string DetectRunningEmulator()
         {
-            string[] names = new[] { "fritchii", "lichii", "eden", "cheezyemu", "hookshot", "Longshot", "relink-game", "relink", "Triforce", "HeyListen", "Rekarina" };
+            string[] names = new[] { "fritchii", "lichii", "eden", "cheezyemu", "hookshot", "longshot-game", "Longshot", "relink-game", "relink", "Triforce", "HeyListen", "Rekarina" };
             string detected = null;
 
             for (int i = 0; i < names.Length; i++)
@@ -705,7 +705,8 @@ namespace OcarinaAtlasLauncher
             }
 
             if (string.Equals(fallbackName, "hookshot", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(fallbackName, "Longshot", StringComparison.OrdinalIgnoreCase))
+                string.Equals(fallbackName, "Longshot", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(fallbackName, "longshot-game", StringComparison.OrdinalIgnoreCase))
             {
                 return "Longshot";
             }

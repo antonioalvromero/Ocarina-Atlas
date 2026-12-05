@@ -39,6 +39,7 @@ const ALLOWED_EXTERNAL_HTTPS_HOSTS = new Set([
 const RECOMP_PROCESS_NAMES = new Set([
   'hookshot',
   'longshot',
+  'longshot-game',
   'heylisten',
   'relink-game',
   'relink',
@@ -74,6 +75,7 @@ const RUNTIME_DISPLAY_NAMES = {
   rekarina: 'Rekarina',
   hookshot: 'Hookshot',
   longshot: 'Longshot',
+  'longshot-game': 'Longshot',
   heylisten: 'HeyListen',
   'relink-game': 'Project ReLink',
   relink: 'Project ReLink',

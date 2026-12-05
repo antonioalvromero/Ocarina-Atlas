@@ -272,15 +272,6 @@ function Sidebar({
               </button>
             )}
             <LanguageSelector />
-            <button
-              type="button"
-              onClick={() => write(sidebarSideSlot, side === 'left' ? 'right' : 'left')}
-              aria-label={t(side === 'left' ? 'map.sidebarToRight' : 'map.sidebarToLeft')}
-              title={t(side === 'left' ? 'map.sidebarToRight' : 'map.sidebarToLeft')}
-              className="inline-flex cursor-pointer items-center rounded border border-ink-600 bg-ink-800/90 px-1.5 py-0.5 text-parchment-200 transition-colors hover:border-parchment-400 hover:bg-ink-700 hover:text-parchment-50 max-lg:portrait:hidden"
-            >
-              {side === 'left' ? <PanelRight size={12} aria-hidden /> : <PanelLeft size={12} aria-hidden />}
-            </button>
             {onEnterFullscreen && (
               <button
                 type="button"
@@ -311,7 +302,7 @@ function Sidebar({
         </details>
       </header>
       {children}
-      <footer className="mt-auto border-t border-ink-700 px-4 py-2.5">
+      <footer className="sticky bottom-0 mt-auto flex items-center justify-between gap-2 border-t border-ink-700 bg-ink-900 px-4 py-2.5">
         <button
           type="button"
           onClick={() => setCreditsOpen(true)}
@@ -320,6 +311,15 @@ function Sidebar({
         >
           <Info size={13} className="text-[#e8c04a]" aria-hidden />
           <span>{t('credits.button')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => write(sidebarSideSlot, side === 'left' ? 'right' : 'left')}
+          aria-label={t(side === 'left' ? 'map.sidebarToRight' : 'map.sidebarToLeft')}
+          title={t(side === 'left' ? 'map.sidebarToRight' : 'map.sidebarToLeft')}
+          className="grid size-8 cursor-pointer place-items-center rounded-md border border-ink-600 bg-ink-800/90 text-parchment-200 transition-colors hover:border-parchment-400 hover:bg-ink-700 hover:text-parchment-50 max-lg:portrait:hidden"
+        >
+          {side === 'left' ? <PanelRight size={18} aria-hidden /> : <PanelLeft size={18} aria-hidden />}
         </button>
       </footer>
       <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />

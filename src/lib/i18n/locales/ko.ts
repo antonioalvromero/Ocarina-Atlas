@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "전체 화면",
     "map.exitFullscreen": "전체 화면 종료",
     "map.exitFullscreenAria": "전체 화면 지도 종료",
+    "map.sidebarToLeft": "사이드바를 왼쪽으로 이동",
+    "map.sidebarToRight": "사이드바를 오른쪽으로 이동",
     "map.worldMap": "월드 맵",
     "world.mapAlt": "하이랄 지도",
     "world.stats": "통계",

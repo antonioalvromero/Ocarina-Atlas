@@ -27,6 +27,7 @@ import {
   removePin,
   resetSyncForTests,
   setInList,
+  sidebarSideSlot,
   spoilerFreeSlot,
   switchSaveProfile,
   toggleInList,
@@ -162,6 +163,16 @@ describe('with localStorage', () => {
     expect(read(nearestFinderSlot)).toBe(true)
     win.localStorage.setItem('oot-map:v1:nearest-finder', '"yes"')
     expect(read(nearestFinderSlot)).toBe(false)
+  })
+
+  it('stores sidebarSideSlot defaulting to right, per device (not synced)', () => {
+    expect(isSyncableKey('sidebar-side')).toBe(false)
+    expect(read(sidebarSideSlot)).toBe('right')
+    write(sidebarSideSlot, 'left')
+    expect(win.localStorage.getItem('oot-map:v1:sidebar-side')).toBe('"left"')
+    expect(read(sidebarSideSlot)).toBe('left')
+    win.localStorage.setItem('oot-map:v1:sidebar-side', '"top"')
+    expect(read(sidebarSideSlot)).toBe('right')
   })
 
   it('applies discovery and full exploration presets across officialVisibleSlot and spoilerFreeSlot', () => {

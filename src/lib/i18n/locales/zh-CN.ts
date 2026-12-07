@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "全屏",
     "map.exitFullscreen": "退出全屏",
     "map.exitFullscreenAria": "退出全屏地图",
+    "map.sidebarToLeft": "将侧边栏移到左侧",
+    "map.sidebarToRight": "将侧边栏移到右侧",
     "map.worldMap": "世界地图",
     "world.mapAlt": "海拉鲁地图",
     "world.stats": "统计",

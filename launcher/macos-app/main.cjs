@@ -493,6 +493,7 @@ function detectRecompSaveDir(runningTarget) {
 
   const byNameCandidates = {
     longshot: [
+      path.join(appSupport, 'longshot', 'saves'),
       path.join(appSupport, 'longshot', 'user'),
       path.join(appSupport, 'longshot'),
       path.join(home, 'Games', 'Longshot', 'user'),

@@ -127,6 +127,8 @@ const EN_MESSAGES = {
   'map.fullscreen': 'Fullscreen',
   'map.exitFullscreen': 'Exit fullscreen',
   'map.exitFullscreenAria': 'Exit fullscreen map',
+  'map.sidebarToLeft': 'Move sidebar to the left',
+  'map.sidebarToRight': 'Move sidebar to the right',
   'map.worldMap': 'World Map',
 
   'world.mapAlt': 'Map of Hyrule',

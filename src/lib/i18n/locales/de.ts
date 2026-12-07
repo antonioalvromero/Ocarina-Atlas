@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "Vollbild",
     "map.exitFullscreen": "Vollbild beenden",
     "map.exitFullscreenAria": "Vollbildkarte beenden",
+    "map.sidebarToLeft": "Seitenleiste nach links verschieben",
+    "map.sidebarToRight": "Seitenleiste nach rechts verschieben",
     "map.worldMap": "Weltkarte",
     "world.mapAlt": "Karte von Hyrule",
     "world.stats": "Statistik",

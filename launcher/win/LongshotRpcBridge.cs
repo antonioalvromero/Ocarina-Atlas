@@ -57,7 +57,7 @@ namespace OcarinaAtlasLauncher
         private const uint PageExecuteWriteCopy = 0x80;
         private const uint PageGuard = 0x100;
 
-        private static readonly string[] ProcessNames = new[] { "hookshot", "Longshot", "relink-game", "relink", "Triforce", "HeyListen", "Rekarina", "ocarina", "nx2navi" };
+        private static readonly string[] ProcessNames = new[] { "hookshot", "longshot-game", "Longshot", "relink-game", "relink", "Triforce", "HeyListen", "Rekarina", "ocarina", "nx2navi" };
         private static readonly char[] HexDigits = "0123456789abcdef".ToCharArray();
 
         [StructLayout(LayoutKind.Sequential)]
@@ -319,6 +319,11 @@ namespace OcarinaAtlasLauncher
                 if (!string.IsNullOrEmpty(appData))
                 {
                     string longshotAppData = Path.Combine(appData, "Longshot");
+                    string longshotAppDataSaves = Path.Combine(longshotAppData, "saves");
+                    if (Directory.Exists(Path.Combine(longshotAppDataSaves, "save")))
+                    {
+                        return longshotAppDataSaves;
+                    }
                     if (Directory.Exists(Path.Combine(longshotAppData, "save")))
                     {
                         return longshotAppData;
@@ -327,6 +332,15 @@ namespace OcarinaAtlasLauncher
                     if (Directory.Exists(Path.Combine(longshotAppDataUser, "save")))
                     {
                         return longshotAppDataUser;
+                    }
+                }
+                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!string.IsNullOrEmpty(localAppData))
+                {
+                    string longshotLocalAppData = Path.Combine(localAppData, "longshot");
+                    if (Directory.Exists(Path.Combine(longshotLocalAppData, "save")))
+                    {
+                        return longshotLocalAppData;
                     }
                 }
             }
@@ -345,6 +359,7 @@ namespace OcarinaAtlasLauncher
             {
                 string procKey = ProcessNames[n];
                 bool isLongshotKey = string.Equals(procKey, "Longshot", StringComparison.OrdinalIgnoreCase) ||
+                                     string.Equals(procKey, "longshot-game", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(procKey, "hookshot", StringComparison.OrdinalIgnoreCase);
 
                 Process[] procs = null;
@@ -559,21 +574,31 @@ namespace OcarinaAtlasLauncher
                     return ResolveAppDataLongshotSaveDir();
                 }
 
-                // 1. Direct <gameRoot>\user\save check (note: LongshotLauncher removes <gameRoot>\user\save after migrating to %APPDATA%\Longshot\save)
+                // 1. Direct <gameRoot>\user\save or <gameRoot>\saves\save check (note: LongshotLauncher removes <gameRoot>\user\save after migrating to %APPDATA%\Longshot\save)
                 string gameUserDir = Path.Combine(gameRoot, "user");
                 if (Directory.Exists(Path.Combine(gameUserDir, "save")))
                 {
                     return gameUserDir;
                 }
+                string gameSavesDir = Path.Combine(gameRoot, "saves");
+                if (Directory.Exists(Path.Combine(gameSavesDir, "save")))
+                {
+                    return gameSavesDir;
+                }
 
-                // 1b. Rekarina / NX2Saria-style <gameRoot>\profile\save
+                // 1b. Rekarina / NX2Saria / Longshot v4 <gameRoot>\profile\save or <gameRoot>\profile\saves\save
                 string gameProfileDir = Path.Combine(gameRoot, "profile");
                 if (Directory.Exists(Path.Combine(gameProfileDir, "save")))
                 {
                     return gameProfileDir;
                 }
+                string gameProfileSavesDir = Path.Combine(gameProfileDir, "saves");
+                if (Directory.Exists(Path.Combine(gameProfileSavesDir, "save")))
+                {
+                    return gameProfileSavesDir;
+                }
 
-                // 2. Portable LongshotLauncher-data\user (when <gameRoot> is inside <launcherRoot>\LongshotLauncher-data\builds\<track>\<version>)
+                // 2. Portable LongshotLauncher-data\user or <version>\profile\saves\save (when <gameRoot> is inside builds\<build> or LongshotLauncher-data\builds\<track>\<version>)
                 string currentParent = gameRoot;
                 for (int depth = 0; depth < 3; depth++)
                 {
@@ -583,6 +608,16 @@ namespace OcarinaAtlasLauncher
                         break;
                     }
 
+                    string parentProfileSaves = Path.Combine(Path.Combine(currentParent, "profile"), "saves");
+                    if (Directory.Exists(Path.Combine(parentProfileSaves, "save")))
+                    {
+                        return parentProfileSaves;
+                    }
+                    string parentSaves = Path.Combine(currentParent, "saves");
+                    if (Directory.Exists(Path.Combine(parentSaves, "save")))
+                    {
+                        return parentSaves;
+                    }
                     string parentUser = Path.Combine(currentParent, "user");
                     if (Directory.Exists(Path.Combine(parentUser, "save")))
                     {
@@ -594,6 +629,11 @@ namespace OcarinaAtlasLauncher
                     }
 
                     string launcherDataDir = Path.Combine(currentParent, "LongshotLauncher-data");
+                    string launcherDataSaves = Path.Combine(launcherDataDir, "saves");
+                    if (Directory.Exists(Path.Combine(launcherDataSaves, "save")))
+                    {
+                        return launcherDataSaves;
+                    }
                     string launcherDataUser = Path.Combine(launcherDataDir, "user");
                     if (Directory.Exists(Path.Combine(launcherDataUser, "save")))
                     {

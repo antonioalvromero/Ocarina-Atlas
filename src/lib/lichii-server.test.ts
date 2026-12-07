@@ -150,6 +150,7 @@ describe('Lichii environment config helpers', () => {
     const winSharedLongshotDefaults = [
       path.resolve(appData, 'Longshot'),
       path.resolve(appData, 'Longshot', 'user'),
+      path.resolve(fakeLocalAppData, 'longshot'),
       path.resolve(
         fakeLocalAppData,
         'Programs',
@@ -1055,6 +1056,30 @@ describe('Lichii environment config helpers', () => {
       expect(
         resolveSaveSlotSelection(getCandidateSaveDirs({ CUSTOM_SAVE_DIR: ootPcRoot }), null)?.dir,
       ).toBe(path.join(ootPcProfile, 'slot_01'))
+
+      // Level 1d: Longshot v4.0.0 -> saves/save/<uid>/slot_* and profile/saves/save/<uid>/slot_*
+      const longshotV4AppData = path.join(tmpRoot, 'AppData', 'Roaming', 'Longshot')
+      const longshotV4AppProfile = path.join(longshotV4AppData, 'saves', 'save', 'aaaa1111bbbb2222cccc3333dddd4444')
+      writeSlotCap(path.join(longshotV4AppProfile, 'slot_02'), 5000)
+      expect(
+        resolveSaveSlotSelection(getCandidateSaveDirs({ CUSTOM_SAVE_DIR: longshotV4AppData }), null)?.dir,
+      ).toBe(path.join(longshotV4AppProfile, 'slot_02'))
+
+      const longshotV4VersionRoot = path.join(tmpRoot, 'Longshot-4.0.0')
+      const longshotV4StandaloneProfile = path.join(
+        longshotV4VersionRoot,
+        'profile',
+        'saves',
+        'save',
+        'eeee5555ffff66660000111122223333',
+      )
+      writeSlotCap(path.join(longshotV4StandaloneProfile, 'slot_01'), 6000)
+      expect(
+        resolveSaveSlotSelection(getCandidateSaveDirs({ CUSTOM_SAVE_DIR: longshotV4VersionRoot }), null)?.dir,
+      ).toBe(path.join(longshotV4StandaloneProfile, 'slot_01'))
+      expect(getCandidateSaveDirs({ LOCALAPPDATA: path.join(tmpRoot, 'LocalAppData') })).toContain(
+        path.resolve(path.join(tmpRoot, 'LocalAppData', 'longshot')),
+      )
 
       // Level 2: user/save or profile/save folder
       expect(

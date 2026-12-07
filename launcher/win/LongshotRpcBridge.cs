@@ -57,7 +57,7 @@ namespace OcarinaAtlasLauncher
         private const uint PageExecuteWriteCopy = 0x80;
         private const uint PageGuard = 0x100;
 
-        private static readonly string[] ProcessNames = new[] { "hookshot", "Longshot", "relink-game", "relink", "Triforce", "HeyListen", "Rekarina", "ocarina", "nx2navi" };
+        private static readonly string[] ProcessNames = new[] { "hookshot", "longshot-game", "Longshot", "relink-game", "relink", "Triforce", "HeyListen", "Rekarina", "ocarina", "nx2navi" };
         private static readonly char[] HexDigits = "0123456789abcdef".ToCharArray();
 
         [StructLayout(LayoutKind.Sequential)]
@@ -345,6 +345,7 @@ namespace OcarinaAtlasLauncher
             {
                 string procKey = ProcessNames[n];
                 bool isLongshotKey = string.Equals(procKey, "Longshot", StringComparison.OrdinalIgnoreCase) ||
+                                     string.Equals(procKey, "longshot-game", StringComparison.OrdinalIgnoreCase) ||
                                      string.Equals(procKey, "hookshot", StringComparison.OrdinalIgnoreCase);
 
                 Process[] procs = null;

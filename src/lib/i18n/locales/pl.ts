@@ -30,6 +30,8 @@ const bundle: LocaleBundle<TranslationKey> = {
     "map.fullscreen": "Pełny ekran",
     "map.exitFullscreen": "Wyjdź z pełnego ekranu",
     "map.exitFullscreenAria": "Wyjdź z mapy pełnoekranowej",
+    "map.sidebarToLeft": "Przenieś pasek boczny na lewo",
+    "map.sidebarToRight": "Przenieś pasek boczny na prawo",
     "map.worldMap": "Mapa świata",
     "world.mapAlt": "Mapa Hyrule",
     "world.stats": "Statystyki",

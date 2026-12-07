@@ -155,8 +155,10 @@ function resolveLongshotSaveDir() {
   const home = os.homedir()
   const dataHome = process.env.XDG_DATA_HOME?.trim() || path.join(home, '.local', 'share')
   const xdgLongshot = path.join(dataHome, 'longshot')
+  const xdgLongshotSaves = path.join(xdgLongshot, 'saves')
   const xdgLongshotUser = path.join(xdgLongshot, 'user')
 
+  if (fs.existsSync(path.join(xdgLongshotSaves, 'save'))) return xdgLongshotSaves
   if (fs.existsSync(path.join(xdgLongshotUser, 'save'))) return xdgLongshotUser
   if (fs.existsSync(path.join(xdgLongshot, 'save'))) return xdgLongshot
 
@@ -187,8 +189,14 @@ function resolveUserSaveDirFromExe(exePath, emulatorName = null) {
   const userDir = path.join(gameRoot, 'user')
   if (fs.existsSync(path.join(userDir, 'save'))) return userDir
 
+  const savesDir = path.join(gameRoot, 'saves')
+  if (fs.existsSync(path.join(savesDir, 'save'))) return savesDir
+
   const profileDir = path.join(gameRoot, 'profile')
   if (fs.existsSync(path.join(profileDir, 'save'))) return profileDir
+
+  const profileSavesDir = path.join(profileDir, 'saves')
+  if (fs.existsSync(path.join(profileSavesDir, 'save'))) return profileSavesDir
 
   if (core.isRelinkProcessName(emulatorName)) {
     return resolveRelinkLinuxSaveDir() || (fs.existsSync(userDir) ? userDir : null)
@@ -203,6 +211,12 @@ function resolveUserSaveDirFromExe(exePath, emulatorName = null) {
     const nextParent = path.dirname(parentDir)
     if (!nextParent || nextParent === parentDir) break
     parentDir = nextParent
+
+    const parentProfileSaves = path.join(parentDir, 'profile', 'saves')
+    if (fs.existsSync(path.join(parentProfileSaves, 'save'))) return parentProfileSaves
+
+    const parentSaves = path.join(parentDir, 'saves')
+    if (fs.existsSync(path.join(parentSaves, 'save'))) return parentSaves
 
     const portableUser = path.join(parentDir, 'LongshotLauncher-data', 'user')
     if (fs.existsSync(portableUser)) return portableUser

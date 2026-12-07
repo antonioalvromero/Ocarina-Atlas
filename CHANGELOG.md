@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.9.0] - 2026-12-07
+
+### Added
+- **Sidebar Side Setting & Right-Click World Map Shortcut ([#68](https://github.com/antonioalvromero/Ocarina-Atlas/pull/68)):** Added a `sidebarSideSlot` (`left` / `right`) preference with a footer toggle button in `PlaceView` across all 15 languages, plus right-click on zone/dungeon maps to return to the World Map (preserving touch long-presses and text inputs), courtesy of `@taylorjohannsen`.
+
+### Fixed
+- **Longshot `v3.x` / `v4.0.0` Live Sync & Save Discovery ([#68](https://github.com/antonioalvromero/Ocarina-Atlas/pull/68), [#69](https://github.com/antonioalvromero/Ocarina-Atlas/issues/69)):** Added `longshot-game` process detection ahead of `Longshot` across Windows, Linux, macOS, and Electron launchers, and added Longshot `v4.0.0` save layout discovery (`saves/save/<uid>/slot_*`, `profile/saves/save/<uid>/slot_*`, and `%LOCALAPPDATA%\longshot\save`) across `save-parser.ts`, `LongshotRpcBridge.cs`, `linux-appimage/main.cjs`, `macos-app/main.cjs`, and both C99 bridges.
+
 ## [2.8.2] - 2026-11-27
 
 ### Added

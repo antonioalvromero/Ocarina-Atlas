@@ -544,7 +544,16 @@ static bool try_resolve_game_root_save_dir(const char *raw_exe_path, char *out_b
         return w > 0 && (size_t)w < out_cap;
     }
 
-    /* Rekarina / NX2Saria-style <game_root>/profile/save */
+    /* Rekarina / NX2Saria / Longshot v4 <game_root>/profile/save, <game_root>/saves/save, <game_root>/profile/saves/save */
+    int sw_saves = snprintf(candidate_user, sizeof(candidate_user), "%s/saves", game_root);
+    int sw_saves_save = snprintf(candidate_save, sizeof(candidate_save), "%s/saves/save", game_root);
+    if (sw_saves > 0 && (size_t)sw_saves < sizeof(candidate_user) &&
+        sw_saves_save > 0 && (size_t)sw_saves_save < sizeof(candidate_save) &&
+        dir_exists(candidate_save)) {
+        int w = snprintf(out_buf, out_cap, "%s", candidate_user);
+        return w > 0 && (size_t)w < out_cap;
+    }
+
     int puw = snprintf(candidate_user, sizeof(candidate_user), "%s/profile", game_root);
     int psw = snprintf(candidate_save, sizeof(candidate_save), "%s/profile/save", game_root);
     if (puw > 0 && (size_t)puw < sizeof(candidate_user) &&
@@ -554,8 +563,17 @@ static bool try_resolve_game_root_save_dir(const char *raw_exe_path, char *out_b
         return w > 0 && (size_t)w < out_cap;
     }
 
-    /* Check portable LongshotLauncher-data/user (walking up 1-3 parent directories from <game_root>
-     * when the game binary is inside builds/<track>/<version>). */
+    int psvw = snprintf(candidate_user, sizeof(candidate_user), "%s/profile/saves", game_root);
+    int psvsw = snprintf(candidate_save, sizeof(candidate_save), "%s/profile/saves/save", game_root);
+    if (psvw > 0 && (size_t)psvw < sizeof(candidate_user) &&
+        psvsw > 0 && (size_t)psvsw < sizeof(candidate_save) &&
+        dir_exists(candidate_save)) {
+        int w = snprintf(out_buf, out_cap, "%s", candidate_user);
+        return w > 0 && (size_t)w < out_cap;
+    }
+
+    /* Check portable LongshotLauncher-data/user or <version>/profile/saves/save (walking up 1-3 parent directories from <game_root>
+     * when the game binary is inside builds/<build> or builds/<track>/<version>). */
     char parent_dir[PATH_MAX];
     snprintf(parent_dir, sizeof(parent_dir), "%s", game_root);
     for (int depth = 0; depth < 3; depth++) {
@@ -564,6 +582,24 @@ static bool try_resolve_game_root_save_dir(const char *raw_exe_path, char *out_b
             break;
         }
         *slash = '\0';
+
+        int pps_u = snprintf(candidate_user, sizeof(candidate_user), "%s/profile/saves", parent_dir);
+        int pps_s = snprintf(candidate_save, sizeof(candidate_save), "%s/profile/saves/save", parent_dir);
+        if (pps_u > 0 && (size_t)pps_u < sizeof(candidate_user) &&
+            pps_s > 0 && (size_t)pps_s < sizeof(candidate_save) &&
+            dir_exists(candidate_save)) {
+            int w = snprintf(out_buf, out_cap, "%s", candidate_user);
+            return w > 0 && (size_t)w < out_cap;
+        }
+
+        int ps_u = snprintf(candidate_user, sizeof(candidate_user), "%s/saves", parent_dir);
+        int ps_s = snprintf(candidate_save, sizeof(candidate_save), "%s/saves/save", parent_dir);
+        if (ps_u > 0 && (size_t)ps_u < sizeof(candidate_user) &&
+            ps_s > 0 && (size_t)ps_s < sizeof(candidate_save) &&
+            dir_exists(candidate_save)) {
+            int w = snprintf(out_buf, out_cap, "%s", candidate_user);
+            return w > 0 && (size_t)w < out_cap;
+        }
 
         int pw = snprintf(candidate_user, sizeof(candidate_user), "%s/LongshotLauncher-data/user", parent_dir);
         if (pw > 0 && (size_t)pw < sizeof(candidate_user) && dir_exists(candidate_user)) {
@@ -705,6 +741,14 @@ static bool resolve_user_save_dir(pid_t pid, const char *emulator, char *out_buf
     }
     if (xdg_base[0]) {
         char candidate_save[PATH_MAX];
+        int sw0 = snprintf(candidate_save, sizeof(candidate_save), "%s/longshot/saves/save", xdg_base);
+        if (sw0 > 0 && (size_t)sw0 < sizeof(candidate_save) && dir_exists(candidate_save)) {
+            int w = snprintf(out_buf, out_cap, "%s/longshot/saves", xdg_base);
+            if (w > 0 && (size_t)w < out_cap) {
+                return true;
+            }
+            out_buf[0] = '\0';
+        }
         int sw1 = snprintf(candidate_save, sizeof(candidate_save), "%s/longshot/user/save", xdg_base);
         if (sw1 > 0 && (size_t)sw1 < sizeof(candidate_save) && dir_exists(candidate_save)) {
             int w = snprintf(out_buf, out_cap, "%s/longshot/user", xdg_base);

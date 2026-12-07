@@ -567,6 +567,7 @@ export function getCandidateSaveDirs(
 
   pushDefault(path.join(appData, 'Longshot'))
   pushDefault(path.join(appData, 'Longshot', 'user'))
+  pushDefault(path.join(localAppData, 'longshot'))
   pushDefault(
     path.join(localAppData, 'Programs', 'LongshotLauncher', 'LongshotLauncher-data', 'user'),
   )
@@ -694,14 +695,18 @@ function collectSlotsInCandidateRoot(rootDir: string): string[] {
   // Level 2: Account folder (0000000000000000 / account) or user/save / profile/save containing <userId>/slot_*
   collectSlotsFromAccountDir(rootDir, slots)
 
-  // Level 1 & 2: Full game install root / LongshotLauncher-data / user / profile / nand layouts
+  // Level 1 & 2: Full game install root / LongshotLauncher-data / user / profile / saves / nand layouts
   const saveRoots = [
     path.join(rootDir, 'nand', 'user', 'save'),
     path.join(rootDir, 'user', 'nand', 'user', 'save'),
     path.join(rootDir, 'user', 'save'),
+    path.join(rootDir, 'user', 'saves', 'save'),
     path.join(rootDir, 'LongshotLauncher-data', 'user', 'save'),
+    path.join(rootDir, 'LongshotLauncher-data', 'saves', 'save'),
     path.join(rootDir, 'LongshotLauncher-data', 'save'),
     path.join(rootDir, 'profile', 'save'),
+    path.join(rootDir, 'profile', 'saves', 'save'),
+    path.join(rootDir, 'saves', 'save'),
     path.join(rootDir, 'user'),
     path.join(rootDir, 'save'),
     ...collectLongshotInstanceSaveRoots(rootDir),

@@ -135,8 +135,8 @@ function ItemCount({ placeId, progress, total }: { placeId: string; progress: nu
   const shown = useStored(itemCountVisibleSlot).includes(placeId)
   return (
     <>
-      {' � '}
-      {shown && <span className="tabular-nums">{t('place.itemsCount', { done: progress, total })} � </span>}
+      {' · '}
+      {shown && <span className="tabular-nums">{t('place.itemsCount', { done: progress, total })} · </span>}
       <button
         type="button"
         onClick={() => toggleInList(itemCountVisibleSlot, placeId)}

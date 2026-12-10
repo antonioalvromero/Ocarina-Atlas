@@ -304,7 +304,7 @@ export function WorldMap() {
           : null,
       ]
         .filter(Boolean)
-        .join(' � ') || null,
+        .join(' · ') || null,
     [activePlace, tracker.state.placeName, tracker.state.scene, tracker.state.mapId, t, tPlace],
   )
 
@@ -359,7 +359,7 @@ export function WorldMap() {
                     {selectedPlaceName}
                   </h2>
                   <p className="mt-0.5 text-xs text-parchment-400">
-                    {selectedPlace.kind === 'dungeon' ? t('world.dungeon') : t('world.zone')} �{' '}
+                    {selectedPlace.kind === 'dungeon' ? t('world.dungeon') : t('world.zone')} ·{' '}
                     {tRegion(selectedPlace.region)}
                   </p>
                 </div>

@@ -13,6 +13,13 @@ type Options = {
 }
 
 export type DetourStatus = 'ready' | 'locked' | 'complete'
+export type ActivityTime = 'day' | 'night'
+
+export function getPinTime(item: Pick<Item, 'id' | 'night'>, age: Options['age']): ActivityTime | undefined {
+  if (item.night || (item.id === 'cementerio-heart-03' && age === 'child')) return 'night'
+  if (item.id === 'lonlon-bottle-01' || item.id === 'fortaleza-heart-01') return 'day'
+  return undefined
+}
 
 function status(complete: boolean, blocked: boolean): DetourStatus {
   if (complete) return 'complete'

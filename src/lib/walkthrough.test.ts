@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import atlas from '../data/oot.json'
-import { getLocalDetours, getOptionalPins, getPinReward } from './walkthrough-detours'
+import { getLocalDetours, getOptionalPins, getPinReward, getPinTime } from './walkthrough-detours'
 import { lostWoodsDirection } from './walkthrough-lost-woods'
 import { emptyGuideProgress, getNextObjective, objectives, parseGuideProgress } from './walkthrough'
 import type { Item } from './types'
@@ -104,6 +104,14 @@ describe('optional local detours', () => {
     zone: 'goron-city', age: 'child' as const, knownGear: ['slingshot', 'ocarina'],
     doneIds: new Set(['done']), map: { id: 'principal', position: { x: .5, y: .5 } },
   }
+
+  it('uses time icons only for confirmed requirements', () => {
+    expect(getPinTime({ id: 'lonlon-bottle-01', night: false }, 'child')).toBe('day')
+    expect(getPinTime({ id: 'night-only', night: true }, 'adult')).toBe('night')
+    expect(getPinTime({ id: 'cementerio-heart-03', night: false }, 'child')).toBe('night')
+    expect(getPinTime({ id: 'cementerio-heart-03', night: false }, 'adult')).toBeUndefined()
+    expect(getPinTime({ id: 'anytime', night: false }, 'child')).toBeUndefined()
+  })
 
   it('keeps the rolling Goron visible with the Bomb Bag requirement and reward', () => {
     const find = (knownGear: string[], doneIds = options.doneIds) =>

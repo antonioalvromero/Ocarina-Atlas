@@ -4,6 +4,7 @@ type SideQuest = {
   reward: string
   directions: string
   age?: 'child' | 'adult'
+  time?: 'day' | 'night'
   requires?: readonly string[]
   ownedReward?: string
   tokens?: number
@@ -36,7 +37,7 @@ export const localDetours: Readonly<Record<string, readonly SideQuest[]>> = {
       directions: 'After the bottle errand, buy a bug from the Potion Shop for 30 rupees. Bring an empty bottle.',
     },
     {
-      id: 'market-targets', title: 'Try the Market Shooting Gallery', age: 'child', requires: ['slingshot'],
+      id: 'market-targets', title: 'Try the Market Shooting Gallery', age: 'child', time: 'day', requires: ['slingshot'],
       reward: 'Deku Seed Bag upgrade (+10 seeds, up to 50)',
       directions: 'Visit the shooting gallery on the northwest side of the square during the day. Hit every Rupee target with the slingshot.',
     },
@@ -186,9 +187,9 @@ export const localDetours: Readonly<Record<string, readonly SideQuest[]>> = {
   ],
   'gerudos-fortress': [
     {
-      id: 'horseback-quiver', title: 'Earn the horseback archery quiver', age: 'adult', requires: ['gerudo-card', 'epona', 'bow'],
+      id: 'horseback-quiver', title: 'Earn the horseback archery quiver', age: 'adult', time: 'day', requires: ['gerudo-card', 'epona', 'bow'],
       reward: 'Quiver upgrade (+10 arrows, up to 50)',
-      directions: 'Ride Epona into the archery range, speak with the attendant, and aim for the upper score tier. The Piece of Heart for the earlier score has its own Atlas pin.',
+      directions: 'Ride Epona into the archery range during the day, speak with the attendant, and aim for the upper score tier. The Piece of Heart for the earlier score has its own Atlas pin.',
     },
   ],
   'gerudo-training-ground': [

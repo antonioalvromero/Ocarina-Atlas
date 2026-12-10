@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Compass } from 'lucide-react'
-import { findPlace, formatFloorLabel, itemsOfPlace } from '../lib/data'
+import { findPlace } from '../lib/data'
 import { useI18n } from '../lib/i18n'
 import type { LichiiTelemetryState } from '../lib/lichii-types'
 import {
@@ -8,14 +8,16 @@ import {
   isLiveMemoryState,
   useLichiiPosition,
 } from '../lib/useLichiiTracker'
-import { officialDoneSlot, ownedPrereqsSlot, read, spoilerFreeSlot, useStored, write, type Slot } from '../lib/storage'
+import { ownedPrereqsSlot, read, useStored, write, type Slot } from '../lib/storage'
 import {
   chapters, emptyGuideProgress, getNextObjective, objectives, parseGuideProgress, type GuideProgress,
 } from '../lib/walkthrough'
-import { getLocalDetours, getOptionalPins } from '../lib/walkthrough-detours'
+import { storyRewards } from '../lib/walkthrough-rewards'
+import { WalkthroughDetours } from './WalkthroughDetours'
+import { GuideArticle, useGuideEntryId } from './WalkthroughWiki'
 import { lostWoodsDirection } from '../lib/walkthrough-lost-woods'
 
-const enabledSlot: Slot<boolean> = {
+export const enabledSlot: Slot<boolean> = {
   key: 'walkthrough-enabled',
   empty: false,
   parse: (raw) => raw === true,
@@ -24,24 +26,27 @@ const enabledSlot: Slot<boolean> = {
 const controlClass = 'inline-flex items-center gap-1.5 rounded-md border border-ink-600 px-2 py-1 text-xs text-parchment-50 hover:border-parchment-400 hover:bg-ink-700 focus-visible:outline focus-visible:outline-[#e8c04a]'
 
 export function Walkthrough({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?: string }) {
-  const enabled = useStored(enabledSlot)
+  const savedEnabled = useStored(enabledSlot)
+  const entryId = useGuideEntryId()
+  const enabled = savedEnabled || !!entryId
   return (
     <section className="pointer-events-auto mt-3 w-full max-w-[24rem]" aria-label="Walkthrough">
       <button
         type="button"
         aria-expanded={enabled}
         className={controlClass}
-        onClick={() => write(enabledSlot, !enabled)}
+        onClick={() => write(enabledSlot, !savedEnabled)}
       >
         <Compass size={15} aria-hidden className="text-[#e8c04a]" />
         Walkthrough
       </button>
-      {enabled && <Guide state={state} viewedZone={viewedZone} />}
+      {entryId && <Link hash="" className="ml-2 text-xs text-parchment-300 underline">Close entry</Link>}
+      {enabled && <Guide state={state} viewedZone={viewedZone} entryId={entryId} />}
     </section>
   )
 }
 
-function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?: string }) {
+function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; viewedZone?: string; entryId: string | null }) {
   const tracked = canSyncTelemetryProgress(state)
   const live = isLiveMemoryState(state)
   const { tPlace } = useI18n()
@@ -64,7 +69,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
     authoritativeHeartContainers: tracked && state.authoritativeHeartContainers,
     collectedHeartContainerIds: state.collectedHeartContainerIds,
   })
-  const area = currentZone ?? viewedZone
+  const area = viewedZone ?? currentZone ?? undefined
   const localDirection = currentZone ? next?.from?.[currentZone] : undefined
   const destination = next ? findPlace(next.destination.zone) : undefined
   const destinationName = destination ? tPlace(destination.id, destination.name) : next?.destination.name
@@ -77,6 +82,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
 
   return (
     <div className="mt-2 space-y-3 rounded-md border border-ink-600 bg-ink-950/85 p-3 text-left">
+      {entryId && <GuideArticle id={entryId} />}
       <div aria-live="polite">
         <p className="text-xs font-semibold text-[#e8c04a]">Main story</p>
         {next ? (
@@ -86,6 +92,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
               {chapter?.title}{next.age && (next.age === 'child' ? ' · Child' : ' · Adult')}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-parchment-200">{localDirection ?? next.hint}</p>
+            <p className="mt-1 text-xs font-medium text-[#e8c04a]">Reward: {storyRewards[next.id]}</p>
             {claimingReward && (
               <p className="mt-1 text-xs text-parchment-400">If you just beat the boss, use the blue light or finish the scene before leaving for the next objective.</p>
             )}
@@ -126,7 +133,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
           </div>
         </>
       )}
-      {area && <LocalDetours zone={area} state={state} gear={gear} liveHere={currentZone === area} />}
+      {area && <WalkthroughDetours zone={area} state={state} gear={gear} liveHere={currentZone === area} saveScope={saveScope} entryId={entryId} />}
       <details className="border-t border-ink-700 pt-2 text-xs text-parchment-400">
         <summary className="cursor-pointer text-parchment-200">Story checkpoint</summary>
         <p className="mt-2">
@@ -168,68 +175,4 @@ function LostWoodsHint({ target }: { target: 'meadow' | 'goron' }) {
   const { mapFraction } = useLichiiPosition()
   const direction = mapFraction && lostWoodsDirection(mapFraction, target)
   return direction ? <p className="text-sm font-medium leading-snug text-[#e8c04a]">{direction}</p> : null
-}
-
-function LocalDetours({
-  zone, state, gear, liveHere,
-}: {
-  zone: string
-  state: LichiiTelemetryState
-  gear: readonly string[]
-  liveHere: boolean
-}) {
-  const place = findPlace(zone)
-  const { tCategory, tItemName, tPlace } = useI18n()
-  const done = useStored(officialDoneSlot)
-  const spoilerFree = useStored(spoilerFreeSlot)
-  if (!place) return null
-
-  const tracked = canSyncTelemetryProgress(state)
-  const optional = {
-    zone,
-    age: tracked ? state.age : null,
-    knownGear: gear,
-    doneIds: new Set(done),
-    beanIds: tracked && state.authoritativeBeans ? new Set(state.collectedBeanIds) : undefined,
-    map: liveHere && state.mapId ? { id: state.mapId } : undefined,
-  }
-  const detours = getLocalDetours(optional)
-  const pins = getOptionalPins(itemsOfPlace(place.id), optional)
-  if (!detours.length && !pins.length) return null
-
-  return (
-    <details className="border-t border-ink-700 pt-2 text-sm text-parchment-200">
-      <summary className="cursor-pointer text-xs font-semibold text-parchment-100">While you’re here</summary>
-      <p className="mt-1 text-xs text-parchment-400">Optional in {tPlace(place.id, place.name)}</p>
-      <ul className="mt-2 space-y-2">
-        {detours.map((detour) => (
-          <li key={detour.title}>
-            <details>
-              <summary className="cursor-pointer text-xs font-semibold">{detour.title}</summary>
-              <p className="ml-3 mt-1 text-xs leading-relaxed text-parchment-400">{detour.directions}</p>
-            </details>
-          </li>
-        ))}
-        {pins.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-baseline gap-x-2">
-            <Link
-              to="/$zone"
-              params={{ zone }}
-              search={{ pin: item.id }}
-              className="text-xs font-semibold text-[#e8c04a] underline-offset-2 hover:underline"
-            >
-              {spoilerFree ? tCategory(item.cat) : tItemName(item.id, item.name)}
-            </Link>
-            <span className="text-xs text-parchment-400">
-              {[
-                item.cat === 'bean' || item.age === 'child' ? 'Child' : item.age === 'adult' ? 'Adult' : '',
-                item.night ? 'Night' : '',
-                place.kind === 'dungeon' && item.at ? formatFloorLabel(item.at.map) : '',
-              ].filter(Boolean).join(' · ')}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </details>
-  )
 }

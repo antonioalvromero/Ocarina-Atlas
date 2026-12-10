@@ -19,6 +19,7 @@ import { GlobalStatsDrawer } from './GlobalStatsDrawer'
 import { LanguageSelector } from './LanguageSelector'
 import { LichiiStatusPanel } from './LichiiStatusPanel'
 import { Walkthrough } from './Walkthrough'
+import { PeopleControl } from './AtlasPeople'
 import { MapViewport, type MapViewportHandle } from './MapViewport'
 import { LivePlayerPin } from './PlayerPin'
 import { QuickSearchModal, type QuickSearchTarget } from './QuickSearchModal'
@@ -523,6 +524,7 @@ export function WorldMap() {
               </li>
             </ul>
             <Walkthrough state={tracker.state} />
+            <div className="mt-2"><PeopleControl /></div>
           </header>
           <GlobalStatsDrawer open={statsOpen} onClose={closeStats} summary={summary} doneIds={doneIds} />
           <CreditsModal open={creditsOpen} onClose={closeCredits} />

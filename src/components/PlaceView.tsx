@@ -30,6 +30,7 @@ import { findMerge, type Merge } from '../lib/merge'
 import { OTHER_PIN, PIN_TYPES, pinTypeLabel } from '../lib/pinTypes'
 import {
   expandOwnedRequirements,
+  isRequirementClauseMet,
   meetsItemRequirements,
   type RequirementEvalOptions,
 } from '../lib/prerequisites'
@@ -70,7 +71,10 @@ import { FloorGrid, type FloorDraft } from './FloorGrid'
 import { ItemDetail } from './ItemDetail'
 import { LanguageSelector } from './LanguageSelector'
 import { LichiiStatusPanel } from './LichiiStatusPanel'
-import { Walkthrough } from './Walkthrough'
+import { Walkthrough, enabledSlot } from './Walkthrough'
+import { GuideRequirements, MapGuideIndex, useGuideEntryId } from './WalkthroughWiki'
+import { PeopleControl, PeopleMarkers } from './AtlasPeople'
+import { getPinReward } from '../lib/walkthrough-detours'
 import { MapViewport, type MapViewportHandle, type Projection } from './MapViewport'
 import { MergeNotice } from './MergeNotice'
 import { NewPinPopover } from './NewPinPopover'
@@ -505,6 +509,10 @@ function ItemPinPopover({
   const { t, tItemName } = useI18n()
   const { icon: Icon, color } = categoryStyle(item.cat)
   const spoilerFree = useStored(spoilerFreeSlot)
+  const walkthroughOn = useStored(enabledSlot)
+  const missing = item.requires.filter((clause) =>
+    !isRequirementClauseMet(clause, ownedExpanded ?? new Set<string>(), { ...evalOptions, item }),
+  )
   const [solutionRevealed, setSolutionRevealed] = useState(false)
   useEffect(() => {
     setSolutionRevealed(false)
@@ -555,6 +563,12 @@ function ItemPinPopover({
         )}
         <CopyPinLinkButton placeSlug={placeSlug} itemId={item.id} />
       </div>
+      {walkthroughOn && (
+        <div className="mt-2 space-y-1">
+          <p className="text-xs font-medium text-[#e8c04a]">Reward: {getPinReward(item)}</p>
+          <GuideRequirements clauses={missing} />
+        </div>
+      )}
       <div className="mt-2 -mx-2">
         {spoilerFree && !done && !solutionRevealed ? (
           <SpoilerShieldBadgesAndHint
@@ -903,7 +917,9 @@ function MappedPlace({
       selectedItem,
     ],
   )
-  const shownOnMap = useMemo(() => inView.filter(isShown), [inView, isShown])
+  const guidePinned = useStored(enabledSlot)
+  const guideEntry = useGuideEntryId()
+  const shownOnMap = useMemo(() => (guidePinned || guideEntry) ? inView : inView.filter(isShown), [guidePinned, guideEntry, inView, isShown])
 
   const targetPlace = useMemo(
     () =>
@@ -1215,7 +1231,7 @@ function MappedPlace({
             grid={grid}
             viewport={viewport}
             draft={draft}
-            controlsAboveZoom={fullscreenWorldMapButton}
+            controlsAboveZoom={<>{fullscreenWorldMapButton}<PeopleControl zone={place.slug} />{(guidePinned || guideEntry) && <MapGuideIndex zone={place.slug} />}</>}
             isFullscreen={isFullscreen}
             onDraft={(next) => {
               setDraft(next)
@@ -1243,7 +1259,7 @@ function MappedPlace({
               floor: translateFloorLabel(map.label, t),
             })}
             aspect={map.aspect}
-            controlsAboveZoom={fullscreenWorldMapButton}
+            controlsAboveZoom={<>{fullscreenWorldMapButton}<PeopleControl zone={place.slug} />{(guidePinned || guideEntry) && <MapGuideIndex zone={place.slug} />}</>}
             isFullscreen={isFullscreen}
             onMapClick={(at) => {
               setDraft({ mapId: map.id, at })
@@ -1268,6 +1284,7 @@ function MappedPlace({
                     onCreate={createPin}
                   />
                 )}
+                <PeopleMarkers zone={place.slug} mapId={map.id} age={tracker.state.age} projection={projection} />
                 {renderPinPopover(projection)}
               </>
             )}

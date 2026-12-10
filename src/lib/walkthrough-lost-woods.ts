@@ -27,6 +27,7 @@ const edges = [
   [1, 10], [10, 11], [2, 12], [5, 13], [6, 14],
   [5, 15], [1, 16], [2, 17], [3, 18],
 ] as const
+type JunctionId = (typeof edges)[number][number]
 const aspect = .8269
 
 function distanceSquared(a: Fraction, b: Fraction) {
@@ -42,9 +43,9 @@ function project(point: Fraction, a: Fraction, b: Fraction) {
   return { x: a.x + fraction * (b.x - a.x), y: a.y + fraction * (b.y - a.y) }
 }
 
-function pathsTo(destination: number) {
-  const next = new Map<number, number>([[destination, destination]])
-  const queue = [destination]
+function pathsTo(destination: JunctionId) {
+  const next = new Map<JunctionId, JunctionId>([[destination, destination]])
+  const queue: JunctionId[] = [destination]
   for (const node of queue) {
     for (const [a, b] of edges) {
       const neighbor = a === node ? b : b === node ? a : undefined
@@ -63,7 +64,7 @@ export function lostWoodsDirection(point: Fraction, target: 'meadow' | 'goron'):
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null
   const paths = target === 'meadow' ? meadowPaths : goronPaths
   let closestDistance = .083 ** 2
-  let next: number | undefined
+  let next: JunctionId | undefined
   for (const [a, b] of edges) {
     const nearest = project(point, junctions[a], junctions[b])
     const distance = distanceSquared(point, nearest)

@@ -14,9 +14,9 @@ type Options = {
 
 export type DetourStatus = 'ready' | 'locked' | 'complete'
 
-function status(complete: boolean, blockers: readonly string[]): DetourStatus {
+function status(complete: boolean, blocked: boolean): DetourStatus {
   if (complete) return 'complete'
-  return blockers.length ? 'locked' : 'ready'
+  return blocked ? 'locked' : 'ready'
 }
 
 function ageBlocker(required: string | null | undefined, current: Options['age']) {
@@ -35,7 +35,7 @@ export function getLocalDetours(options: Options) {
       blockers.push(count == null ? `Needs ${detour.tokens} Gold Skulltula Tokens` : `${count} / ${detour.tokens} Gold Skulltula Tokens`)
     }
     const complete = options.doneIds.has(detour.id) || (!!detour.ownedReward && gear.has(detour.ownedReward))
-    return { ...detour, missing, blockers, status: status(complete, [...blockers, ...missing]) }
+    return { ...detour, missing, blockers, status: status(complete, !!(blockers.length || missing.length)) }
   })
 }
 
@@ -55,7 +55,7 @@ export function getOptionalPins(items: readonly Item[], options: Options) {
       !isRequirementClauseMet(clause, gear, { item, collectedBeanIds: beanIds, beanAutoSynced: !!beanIds }),
     )
     const complete = doneIds.has(item.id) || (item.cat === 'bean' && (beanIds?.has(item.id) ?? false))
-    return { item, blockers, missing, status: status(complete, [...blockers, ...missing]), reward: getPinReward(item) }
+    return { item, blockers, missing, status: status(complete, !!(blockers.length || missing.length)), reward: getPinReward(item) }
   })
 }
 

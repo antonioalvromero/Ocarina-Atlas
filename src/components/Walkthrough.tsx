@@ -40,7 +40,11 @@ export function Walkthrough({ state, viewedZone }: { state: LichiiTelemetryState
         <Compass size={15} aria-hidden className="text-[#e8c04a]" />
         Walkthrough
       </button>
-      {entryId && <Link hash="" className="ml-2 text-xs text-parchment-300 underline">Close entry</Link>}
+      {entryId && (viewedZone ? (
+        <Link to="/$zone" params={{ zone: viewedZone }} hash="" className="ml-2 text-xs text-parchment-300 underline">Close entry</Link>
+      ) : (
+        <Link to="/" hash="" className="ml-2 text-xs text-parchment-300 underline">Close entry</Link>
+      ))}
       {enabled && <Guide state={state} viewedZone={viewedZone} entryId={entryId} />}
     </section>
   )

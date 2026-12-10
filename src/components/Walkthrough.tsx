@@ -83,7 +83,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
           <>
             <h2 className="mt-0.5 font-serif text-lg leading-tight text-parchment-50">{next.title}</h2>
             <p className="mt-1 text-xs text-parchment-400">
-              {chapter?.title}{next.age && (next.age === 'child' ? ' � Child' : ' � Adult')}
+              {chapter?.title}{next.age && (next.age === 'child' ? ' · Child' : ' · Adult')}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-parchment-200">{localDirection ?? next.hint}</p>
             {claimingReward && (
@@ -91,7 +91,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
             )}
           </>
         ) : (
-          <p className="mt-1 text-sm text-parchment-200">You've reached the end of the story guide.</p>
+          <p className="mt-1 text-sm text-parchment-200">You’ve reached the end of the story guide.</p>
         )}
       </div>
       {next && (
@@ -131,7 +131,7 @@ function Guide({ state, viewedZone }: { state: LichiiTelemetryState; viewedZone?
         <summary className="cursor-pointer text-parchment-200">Story checkpoint</summary>
         <p className="mt-2">
           {saveScope === 'manual' ? 'Manual guide progress on this device.' : `Guide progress for ${state.activeSaveSlot} on this device.`}
-          {' '}Choose where to resume if the tracker hasn't seen an earlier milestone.
+          {' '}Choose where to resume if the tracker hasn’t seen an earlier milestone.
         </p>
         <label className="mt-2 block" htmlFor="walkthrough-checkpoint">Resume from</label>
         <select
@@ -199,7 +199,7 @@ function LocalDetours({
 
   return (
     <details className="border-t border-ink-700 pt-2 text-sm text-parchment-200">
-      <summary className="cursor-pointer text-xs font-semibold text-parchment-100">While you're here</summary>
+      <summary className="cursor-pointer text-xs font-semibold text-parchment-100">While you’re here</summary>
       <p className="mt-1 text-xs text-parchment-400">Optional in {tPlace(place.id, place.name)}</p>
       <ul className="mt-2 space-y-2">
         {detours.map((detour) => (
@@ -225,7 +225,7 @@ function LocalDetours({
                 item.cat === 'bean' || item.age === 'child' ? 'Child' : item.age === 'adult' ? 'Adult' : '',
                 item.night ? 'Night' : '',
                 place.kind === 'dungeon' && item.at ? formatFloorLabel(item.at.map) : '',
-              ].filter(Boolean).join(' � ')}
+              ].filter(Boolean).join(' · ')}
             </span>
           </li>
         ))}

@@ -38,13 +38,13 @@ export const localDetours: Readonly<Record<string, readonly Detour[]>> = {
       directions: 'Pull back the grave with flowers in front in the first row and drop into the opening. Bring an empty bottle to take a fairy with you.',
     },
     {
-      title: 'Learn the Sun's Song', age: 'child', requires: 'zeldas-lullaby', reward: 'suns-song',
-      directions: 'Play Zelda's Lullaby at the large royal tomb at the back of the graveyard. Enter and read the inscription beyond the enemies to learn a song that changes the time of day.',
+      title: 'Learn the Sun’s Song', age: 'child', requires: 'zeldas-lullaby', reward: 'suns-song',
+      directions: 'Play Zelda’s Lullaby at the large royal tomb at the back of the graveyard. Enter and read the inscription beyond the enemies to learn a song that changes the time of day.',
     },
   ],
   'lon-lon-ranch': [
     {
-      title: 'Learn Epona's Song', age: 'child', requires: 'ocarina', reward: 'eponas-song',
+      title: 'Learn Epona’s Song', age: 'child', requires: 'ocarina', reward: 'eponas-song',
       directions: 'Talk to Malon in the horse pen and show her your ocarina. Learn the song now so you can call Epona after earning her as an adult.',
     },
   ],

@@ -18,6 +18,7 @@ import { CreditsModal } from './CreditsModal'
 import { GlobalStatsDrawer } from './GlobalStatsDrawer'
 import { LanguageSelector } from './LanguageSelector'
 import { LichiiStatusPanel } from './LichiiStatusPanel'
+import { Walkthrough } from './Walkthrough'
 import { MapViewport, type MapViewportHandle } from './MapViewport'
 import { LivePlayerPin } from './PlayerPin'
 import { QuickSearchModal, type QuickSearchTarget } from './QuickSearchModal'
@@ -303,7 +304,7 @@ export function WorldMap() {
           : null,
       ]
         .filter(Boolean)
-        .join(' · ') || null,
+        .join(' � ') || null,
     [activePlace, tracker.state.placeName, tracker.state.scene, tracker.state.mapId, t, tPlace],
   )
 
@@ -358,7 +359,7 @@ export function WorldMap() {
                     {selectedPlaceName}
                   </h2>
                   <p className="mt-0.5 text-xs text-parchment-400">
-                    {selectedPlace.kind === 'dungeon' ? t('world.dungeon') : t('world.zone')} ·{' '}
+                    {selectedPlace.kind === 'dungeon' ? t('world.dungeon') : t('world.zone')} �{' '}
                     {tRegion(selectedPlace.region)}
                   </p>
                 </div>
@@ -521,6 +522,7 @@ export function WorldMap() {
                 <span className="size-2.5 rounded-full bg-moss" /> {t('common.link')}
               </li>
             </ul>
+            <Walkthrough state={tracker.state} />
           </header>
           <GlobalStatsDrawer open={statsOpen} onClose={closeStats} summary={summary} doneIds={doneIds} />
           <CreditsModal open={creditsOpen} onClose={closeCredits} />

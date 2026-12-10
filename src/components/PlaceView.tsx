@@ -55,6 +55,7 @@ import {
   write,
   type CustomPin,
 } from '../lib/storage'
+import type { LichiiTelemetryState } from '../lib/lichii-types'
 import type { Fraction, Item, Place, PlaceMap } from '../lib/types'
 import { useFullscreenMap } from '../lib/useFullscreenMap'
 import {
@@ -69,6 +70,7 @@ import { FloorGrid, type FloorDraft } from './FloorGrid'
 import { ItemDetail } from './ItemDetail'
 import { LanguageSelector } from './LanguageSelector'
 import { LichiiStatusPanel } from './LichiiStatusPanel'
+import { Walkthrough } from './Walkthrough'
 import { MapViewport, type MapViewportHandle, type Projection } from './MapViewport'
 import { MergeNotice } from './MergeNotice'
 import { NewPinPopover } from './NewPinPopover'
@@ -133,8 +135,8 @@ function ItemCount({ placeId, progress, total }: { placeId: string; progress: nu
   const shown = useStored(itemCountVisibleSlot).includes(placeId)
   return (
     <>
-      {' · '}
-      {shown && <span className="tabular-nums">{t('place.itemsCount', { done: progress, total })} · </span>}
+      {' � '}
+      {shown && <span className="tabular-nums">{t('place.itemsCount', { done: progress, total })} � </span>}
       <button
         type="button"
         onClick={() => toggleInList(itemCountVisibleSlot, placeId)}
@@ -228,6 +230,7 @@ function Sidebar({
   place,
   progress,
   total,
+  trackerState,
   onEnterFullscreen,
   onOpenSearch,
   children,
@@ -235,6 +238,7 @@ function Sidebar({
   place: Place
   progress: number
   total: number
+  trackerState: LichiiTelemetryState
   onEnterFullscreen?: () => void
   onOpenSearch?: () => void
   children: ReactNode
@@ -300,6 +304,7 @@ function Sidebar({
           <summary className="cursor-pointer text-xs text-parchment-400 hover:text-parchment-50">{t('place.about')}</summary>
           <p className="mt-1">{tPlaceIntro(place.id, place.intro)}</p>
         </details>
+        <Walkthrough state={trackerState} viewedZone={place.slug} />
       </header>
       {children}
       <footer className="sticky bottom-0 mt-auto flex items-center justify-between gap-2 border-t border-ink-700 bg-ink-900 px-4 py-2.5">
@@ -1390,6 +1395,7 @@ function MappedPlace({
 
       {!isFullscreen && (
         <Sidebar
+          trackerState={tracker.state}
           place={place}
           progress={count}
           total={items.length}
@@ -1595,7 +1601,7 @@ function MaplessPlace({ place, initialItemId }: { place: Place; initialItemId?: 
           onRetry={tracker.refresh}
         />
       </div>
-      <Sidebar place={place} progress={count} total={items.length} onOpenSearch={openSearch}>
+      <Sidebar place={place} trackerState={tracker.state} progress={count} total={items.length} onOpenSearch={openSearch}>
         {items.length > 0 && (
           <Section title={t('place.officialPins')} aside={<OfficialToggle on={showOfficial} />}>
             <HideDoneToggle on={hideDone} />

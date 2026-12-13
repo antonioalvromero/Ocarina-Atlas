@@ -30,6 +30,7 @@ import { findMerge, type Merge } from '../lib/merge'
 import { OTHER_PIN, PIN_TYPES, pinTypeLabel } from '../lib/pinTypes'
 import {
   expandOwnedRequirements,
+  isRequirementClauseMet,
   meetsItemRequirements,
   type RequirementEvalOptions,
 } from '../lib/prerequisites'
@@ -55,6 +56,7 @@ import {
   write,
   type CustomPin,
 } from '../lib/storage'
+import type { LichiiTelemetryState } from '../lib/lichii-types'
 import type { Fraction, Item, Place, PlaceMap } from '../lib/types'
 import { useFullscreenMap } from '../lib/useFullscreenMap'
 import {
@@ -69,6 +71,10 @@ import { FloorGrid, type FloorDraft } from './FloorGrid'
 import { ItemDetail } from './ItemDetail'
 import { LanguageSelector } from './LanguageSelector'
 import { LichiiStatusPanel } from './LichiiStatusPanel'
+import { Walkthrough, enabledSlot } from './Walkthrough'
+import { GuideRequirements, MapGuideIndex, useGuideEntryId } from './WalkthroughWiki'
+import { PeopleControl, PeopleMarkers } from './AtlasPeople'
+import { getPinReward } from '../lib/walkthrough-detours'
 import { MapViewport, type MapViewportHandle, type Projection } from './MapViewport'
 import { MergeNotice } from './MergeNotice'
 import { NewPinPopover } from './NewPinPopover'
@@ -228,6 +234,7 @@ function Sidebar({
   place,
   progress,
   total,
+  trackerState,
   onEnterFullscreen,
   onOpenSearch,
   children,
@@ -235,6 +242,7 @@ function Sidebar({
   place: Place
   progress: number
   total: number
+  trackerState: LichiiTelemetryState
   onEnterFullscreen?: () => void
   onOpenSearch?: () => void
   children: ReactNode
@@ -300,6 +308,7 @@ function Sidebar({
           <summary className="cursor-pointer text-xs text-parchment-400 hover:text-parchment-50">{t('place.about')}</summary>
           <p className="mt-1">{tPlaceIntro(place.id, place.intro)}</p>
         </details>
+        <Walkthrough state={trackerState} viewedZone={place.slug} />
       </header>
       {children}
       <footer className="sticky bottom-0 mt-auto flex items-center justify-between gap-2 border-t border-ink-700 bg-ink-900 px-4 py-2.5">
@@ -500,6 +509,10 @@ function ItemPinPopover({
   const { t, tItemName } = useI18n()
   const { icon: Icon, color } = categoryStyle(item.cat)
   const spoilerFree = useStored(spoilerFreeSlot)
+  const walkthroughOn = useStored(enabledSlot)
+  const missing = item.requires.filter((clause) =>
+    !isRequirementClauseMet(clause, ownedExpanded ?? new Set<string>(), { ...evalOptions, item }),
+  )
   const [solutionRevealed, setSolutionRevealed] = useState(false)
   useEffect(() => {
     setSolutionRevealed(false)
@@ -550,6 +563,12 @@ function ItemPinPopover({
         )}
         <CopyPinLinkButton placeSlug={placeSlug} itemId={item.id} />
       </div>
+      {walkthroughOn && (
+        <div className="mt-2 space-y-1">
+          <p className="text-xs font-medium text-[#e8c04a]">Reward: {getPinReward(item)}</p>
+          <GuideRequirements clauses={missing} />
+        </div>
+      )}
       <div className="mt-2 -mx-2">
         {spoilerFree && !done && !solutionRevealed ? (
           <SpoilerShieldBadgesAndHint
@@ -898,7 +917,9 @@ function MappedPlace({
       selectedItem,
     ],
   )
-  const shownOnMap = useMemo(() => inView.filter(isShown), [inView, isShown])
+  const guidePinned = useStored(enabledSlot)
+  const guideEntry = useGuideEntryId()
+  const shownOnMap = useMemo(() => (guidePinned || guideEntry) ? inView : inView.filter(isShown), [guidePinned, guideEntry, inView, isShown])
 
   const targetPlace = useMemo(
     () =>
@@ -1210,7 +1231,7 @@ function MappedPlace({
             grid={grid}
             viewport={viewport}
             draft={draft}
-            controlsAboveZoom={fullscreenWorldMapButton}
+            controlsAboveZoom={<>{fullscreenWorldMapButton}<PeopleControl zone={place.slug} />{(guidePinned || guideEntry) && <MapGuideIndex zone={place.slug} />}</>}
             isFullscreen={isFullscreen}
             onDraft={(next) => {
               setDraft(next)
@@ -1238,7 +1259,7 @@ function MappedPlace({
               floor: translateFloorLabel(map.label, t),
             })}
             aspect={map.aspect}
-            controlsAboveZoom={fullscreenWorldMapButton}
+            controlsAboveZoom={<>{fullscreenWorldMapButton}<PeopleControl zone={place.slug} />{(guidePinned || guideEntry) && <MapGuideIndex zone={place.slug} />}</>}
             isFullscreen={isFullscreen}
             onMapClick={(at) => {
               setDraft({ mapId: map.id, at })
@@ -1263,6 +1284,7 @@ function MappedPlace({
                     onCreate={createPin}
                   />
                 )}
+                <PeopleMarkers zone={place.slug} mapId={map.id} age={tracker.state.age} projection={projection} />
                 {renderPinPopover(projection)}
               </>
             )}
@@ -1390,6 +1412,7 @@ function MappedPlace({
 
       {!isFullscreen && (
         <Sidebar
+          trackerState={tracker.state}
           place={place}
           progress={count}
           total={items.length}
@@ -1595,7 +1618,7 @@ function MaplessPlace({ place, initialItemId }: { place: Place; initialItemId?: 
           onRetry={tracker.refresh}
         />
       </div>
-      <Sidebar place={place} progress={count} total={items.length} onOpenSearch={openSearch}>
+      <Sidebar place={place} trackerState={tracker.state} progress={count} total={items.length} onOpenSearch={openSearch}>
         {items.length > 0 && (
           <Section title={t('place.officialPins')} aside={<OfficialToggle on={showOfficial} />}>
             <HideDoneToggle on={hideDone} />

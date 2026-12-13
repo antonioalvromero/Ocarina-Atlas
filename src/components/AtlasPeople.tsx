@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { Users } from 'lucide-react'
 import { useState } from 'react'
 import { findPlace, itemsOfPlace } from '../lib/data'
+import { useI18n } from '../lib/i18n'
 import { useStored, write, type Slot } from '../lib/storage'
 import type { Projection } from './MapViewport'
 
@@ -95,6 +96,7 @@ const people: readonly Person[] = [
 const peopleSlot: Slot<boolean> = { key: 'atlas-people-visible', empty: false, parse: (value) => value === true }
 
 export function PeopleControl({ zone }: { zone?: string }) {
+  const { t, tPlace } = useI18n()
   const shown = useStored(peopleSlot)
   const hash = useLocation({ select: (location) => location.hash })
   const linkedPerson = /^#?person-([a-z0-9-]+)$/.exec(hash)?.[1]
@@ -106,12 +108,12 @@ export function PeopleControl({ zone }: { zone?: string }) {
   return (
     <div data-pin className="pointer-events-auto max-w-64 rounded border border-ink-600 bg-ink-950/95 p-2 text-xs text-parchment-50">
       <button type="button" aria-expanded={shown} onClick={() => write(peopleSlot, !shown)} className="font-medium">
-        <Users size={13} className="mr-1 inline text-[#e8c04a]" aria-hidden />People {shown ? 'on' : 'off'}
+        <Users size={13} className="mr-1 inline text-[#e8c04a]" aria-hidden />{t('walkthrough.people')} {shown ? t('walkthrough.on') : t('walkthrough.off')}
       </button>
       {shown && (
         <>
           <label className="mt-2 block">
-            Search people
+            {t('walkthrough.searchPeople')}
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="mt-1 w-full rounded border border-ink-600 bg-ink-900 p-1.5" />
           </label>
           <ul className="mt-2 max-h-56 space-y-2 overflow-y-auto">
@@ -120,20 +122,24 @@ export function PeopleControl({ zone }: { zone?: string }) {
                 <details open={linkedPerson === person.id || undefined}>
                   <summary className="cursor-pointer font-medium">{person.name}</summary>
                   <ul className="mt-1 space-y-1.5 pl-2 text-parchment-200">
-                    {person.locations.map((point) => (
-                      <li key={point.zone + (point.age ?? "")}>
-                        <Link to="/$zone" params={{ zone: point.zone }} search={point.pin ? { pin: point.pin } : {}} hash={point.guide ? `guide-${point.guide}` : `person-${person.id}`} className="text-[#e8c04a] underline">
-                          {findPlace(point.zone)?.name ?? point.zone}
-                        </Link>
-                        {point.age && (point.age === 'child' ? ' (Child)' : ' (Adult)')}
-                        <p>{point.where}</p>
-                      </li>
-                    ))}
+                    {person.locations.map((point) => {
+                      const place = findPlace(point.zone)
+                      const placeLabel = place ? tPlace(place.id, place.name) : point.zone
+                      return (
+                        <li key={point.zone + (point.age ?? "")}>
+                          <Link to="/$zone" params={{ zone: point.zone }} search={point.pin ? { pin: point.pin } : {}} hash={point.guide ? `guide-${point.guide}` : `person-${person.id}`} className="text-[#e8c04a] underline">
+                            {placeLabel}
+                          </Link>
+                          {point.age && ` (${point.age === 'child' ? t('panel.ageChild') : t('panel.ageAdult')})`}
+                          <p>{point.where}</p>
+                        </li>
+                      )
+                    })}
                   </ul>
                 </details>
               </li>
             ))}
-            {!results.length && <li>No matching people in the guide.</li>}
+            {!results.length && <li>{t('walkthrough.noPeople')}</li>}
           </ul>
         </>
       )}
@@ -159,7 +165,7 @@ export function PeopleMarkers({
     if (!at || at.map !== mapId) return []
     const { x, y } = projection.project(at)
     return [
-      <Link key={person.id} to="/$zone" params={{ zone }} search={{ pin: point.pin }} hash={`person-${person.id}`} data-pin
+      <Link key={`${person.id}:${point.age ?? 'all'}`} to="/$zone" params={{ zone }} search={{ pin: point.pin }} hash={`person-${person.id}`} data-pin
         style={{ left: x, top: y - 29 }}
         className="pointer-events-auto absolute z-20 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded border border-ink-600 bg-ink-950/95 px-1.5 py-1 text-xs text-parchment-50">
         <Users size={12} className="mr-1 inline text-[#e8c04a]" aria-hidden />{person.name}

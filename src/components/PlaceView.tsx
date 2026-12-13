@@ -563,9 +563,9 @@ function ItemPinPopover({
         )}
         <CopyPinLinkButton placeSlug={placeSlug} itemId={item.id} />
       </div>
-      {walkthroughOn && (
+      {walkthroughOn && (!spoilerFree || done || solutionRevealed) && (
         <div className="mt-2 space-y-1">
-          <p className="text-xs font-medium text-[#e8c04a]">Reward: {getPinReward(item)}</p>
+          <p className="text-xs font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: getPinReward(item) })}</p>
           <GuideRequirements clauses={missing} />
         </div>
       )}
@@ -919,7 +919,7 @@ function MappedPlace({
   )
   const guidePinned = useStored(enabledSlot)
   const guideEntry = useGuideEntryId()
-  const shownOnMap = useMemo(() => (guidePinned || guideEntry) ? inView : inView.filter(isShown), [guidePinned, guideEntry, inView, isShown])
+  const shownOnMap = useMemo(() => inView.filter(isShown), [inView, isShown])
 
   const targetPlace = useMemo(
     () =>
@@ -1231,7 +1231,7 @@ function MappedPlace({
             grid={grid}
             viewport={viewport}
             draft={draft}
-            controlsAboveZoom={<>{fullscreenWorldMapButton}<PeopleControl zone={place.slug} />{(guidePinned || guideEntry) && <MapGuideIndex zone={place.slug} />}</>}
+            controlsAboveZoom={<>{fullscreenWorldMapButton}{(guidePinned || guideEntry) && <><PeopleControl zone={place.slug} /><MapGuideIndex zone={place.slug} /></>}</>}
             isFullscreen={isFullscreen}
             onDraft={(next) => {
               setDraft(next)
@@ -1259,7 +1259,7 @@ function MappedPlace({
               floor: translateFloorLabel(map.label, t),
             })}
             aspect={map.aspect}
-            controlsAboveZoom={<>{fullscreenWorldMapButton}<PeopleControl zone={place.slug} />{(guidePinned || guideEntry) && <MapGuideIndex zone={place.slug} />}</>}
+            controlsAboveZoom={<>{fullscreenWorldMapButton}{(guidePinned || guideEntry) && <><PeopleControl zone={place.slug} /><MapGuideIndex zone={place.slug} /></>}</>}
             isFullscreen={isFullscreen}
             onMapClick={(at) => {
               setDraft({ mapId: map.id, at })

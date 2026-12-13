@@ -45,10 +45,8 @@ export function Walkthrough({ state, viewedZone }: { state: LichiiTelemetryState
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          role="switch"
-          aria-checked={enabled}
           aria-expanded={enabled}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-[#e8c04a] ${
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-[#e8c04a] ${
             enabled
               ? 'border-moss/60 bg-moss/15 text-parchment-50'
               : 'border-ink-600 bg-ink-800/85 text-parchment-200 hover:border-[#e8c04a]/60 hover:text-parchment-50'
@@ -57,9 +55,6 @@ export function Walkthrough({ state, viewedZone }: { state: LichiiTelemetryState
         >
           <Compass size={14} aria-hidden className={enabled ? 'text-moss' : 'text-[#e8c04a]'} />
           <span>{t('walkthrough.title')}</span>
-          <span className={`relative h-4 w-7 rounded-full transition-colors ${enabled ? 'bg-moss' : 'bg-ink-600'}`}>
-            <span className={`absolute top-0.5 left-0.5 size-3 rounded-full bg-parchment-50 transition-transform ${enabled ? 'translate-x-3' : ''}`} />
-          </span>
         </button>
         {entryId && (viewedZone ? (
           <Link to="/$zone" params={{ zone: viewedZone }} hash="" className="text-xs text-parchment-300 underline hover:text-parchment-100">{t('walkthrough.closeEntry')}</Link>

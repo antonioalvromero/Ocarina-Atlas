@@ -109,11 +109,9 @@ export function PeopleControl({ zone }: { zone?: string }) {
     <div data-pin className={`pointer-events-auto text-xs text-parchment-50 ${shown ? 'w-64 rounded-lg border border-ink-600/80 bg-ink-950/90 p-2.5 shadow-lg' : ''}`}>
       <button
         type="button"
-        role="switch"
-        aria-checked={shown}
         aria-expanded={shown}
         onClick={() => write(peopleSlot, !shown)}
-        className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-[#e8c04a] ${
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-[#e8c04a] ${
           shown
             ? 'border-moss/60 bg-moss/15 text-parchment-50'
             : 'border-ink-600 bg-ink-800/85 text-parchment-200 hover:border-[#e8c04a]/60 hover:text-parchment-50'
@@ -121,9 +119,6 @@ export function PeopleControl({ zone }: { zone?: string }) {
       >
         <Users size={13} className={shown ? 'text-moss' : 'text-[#e8c04a]'} aria-hidden />
         <span>{t('walkthrough.people')}</span>
-        <span className={`relative h-4 w-7 rounded-full transition-colors ${shown ? 'bg-moss' : 'bg-ink-600'}`}>
-          <span className={`absolute top-0.5 left-0.5 size-3 rounded-full bg-parchment-50 transition-transform ${shown ? 'translate-x-3' : ''}`} />
-        </span>
       </button>
       {shown && (
         <>

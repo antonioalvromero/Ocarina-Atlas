@@ -523,8 +523,10 @@ export function WorldMap() {
                 <span className="size-2.5 rounded-full bg-moss" /> {t('common.link')}
               </li>
             </ul>
-            <Walkthrough state={tracker.state} />
-            <div className="mt-2"><PeopleControl /></div>
+            <div className="mt-2.5 flex flex-wrap items-start gap-2">
+              <Walkthrough state={tracker.state} />
+              <PeopleControl />
+            </div>
           </header>
           <GlobalStatsDrawer open={statsOpen} onClose={closeStats} summary={summary} doneIds={doneIds} />
           <CreditsModal open={creditsOpen} onClose={closeCredits} />

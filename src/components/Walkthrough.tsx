@@ -41,21 +41,32 @@ export function Walkthrough({ state, viewedZone }: { state: LichiiTelemetryState
   const entryId = useGuideEntryId()
   const enabled = savedEnabled || !!entryId
   return (
-    <section className="pointer-events-auto mt-3 w-full max-w-[24rem]" aria-label={t('walkthrough.title')}>
-      <button
-        type="button"
-        aria-expanded={enabled}
-        className={controlClass}
-        onClick={() => write(enabledSlot, !savedEnabled)}
-      >
-        <Compass size={15} aria-hidden className="text-[#e8c04a]" />
-        {t('walkthrough.title')}
-      </button>
-      {entryId && (viewedZone ? (
-        <Link to="/$zone" params={{ zone: viewedZone }} hash="" className="ml-2 text-xs text-parchment-300 underline">{t('walkthrough.closeEntry')}</Link>
-      ) : (
-        <Link to="/" hash="" className="ml-2 text-xs text-parchment-300 underline">{t('walkthrough.closeEntry')}</Link>
-      ))}
+    <section className={`pointer-events-auto ${viewedZone ? 'mt-3 ' : ''}${enabled ? 'w-full max-w-[24rem]' : ''}`} aria-label={t('walkthrough.title')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-expanded={enabled}
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-[#e8c04a] ${
+            enabled
+              ? 'border-moss/60 bg-moss/15 text-parchment-50'
+              : 'border-ink-600 bg-ink-800/85 text-parchment-200 hover:border-[#e8c04a]/60 hover:text-parchment-50'
+          }`}
+          onClick={() => write(enabledSlot, !savedEnabled)}
+        >
+          <Compass size={14} aria-hidden className={enabled ? 'text-moss' : 'text-[#e8c04a]'} />
+          <span>{t('walkthrough.title')}</span>
+          <span className={`relative h-4 w-7 rounded-full transition-colors ${enabled ? 'bg-moss' : 'bg-ink-600'}`}>
+            <span className={`absolute top-0.5 left-0.5 size-3 rounded-full bg-parchment-50 transition-transform ${enabled ? 'translate-x-3' : ''}`} />
+          </span>
+        </button>
+        {entryId && (viewedZone ? (
+          <Link to="/$zone" params={{ zone: viewedZone }} hash="" className="text-xs text-parchment-300 underline hover:text-parchment-100">{t('walkthrough.closeEntry')}</Link>
+        ) : (
+          <Link to="/" hash="" className="text-xs text-parchment-300 underline hover:text-parchment-100">{t('walkthrough.closeEntry')}</Link>
+        ))}
+      </div>
       {enabled && <Guide state={state} viewedZone={viewedZone} entryId={entryId} />}
     </section>
   )
@@ -99,7 +110,7 @@ function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; vi
   const lostWoodsTarget = next?.id === 'saria' ? 'meadow' : next?.id === 'bracelet' ? 'goron' : null
 
   return (
-    <div className="mt-2 space-y-3 rounded-md border border-ink-600 bg-ink-950/85 p-3 text-left">
+    <div className="mt-2 max-h-[44dvh] space-y-3 overflow-y-auto rounded-lg border border-ink-600/80 bg-ink-950/90 p-3 text-left shadow-lg [color-scheme:dark]">
       {entryId && <GuideArticle id={entryId} />}
       <div aria-live="polite">
         <p className="text-xs font-semibold text-[#e8c04a]">{t('walkthrough.mainStory')}</p>

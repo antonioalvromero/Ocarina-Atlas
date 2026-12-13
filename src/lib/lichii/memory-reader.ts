@@ -32,6 +32,7 @@ import {
   deriveDynamicVtables,
   type DynamicVtables,
   ensureMainBase,
+  isValidSub35Buffer,
   isValidSub36Buffer,
   lichiiRpc,
   MAIN_GDM_BSS_OFFSET,
@@ -88,6 +89,7 @@ let cachedSub36Addr = '0x0'
 let cachedParentObjAddr = 0n
 let cachedSub7Addr = 0n
 let cachedSub23Addr = 0n
+let cachedSub35Addr = 0n
 
 let cachedGdmAddr = 0n
 let cachedLiveStockAddr = '0x0'
@@ -122,6 +124,9 @@ let lastGdmRescanTime = 0
 let prevMasterReadCount: number | null = null
 let lastAgeReadTime = 0
 let lastRescanTime = 0
+let lastBssSub36CheckTime = 0
+
+const PLAYER_BSS_RECHECK_INTERVAL_MS = 1000
 
 const sessionCacheResetListeners = new Set<() => void>()
 
@@ -134,6 +139,7 @@ export function clearPlayerAndGdmSessionCaches(): void {
   cachedParentObjAddr = 0n
   cachedSub7Addr = 0n
   cachedSub23Addr = 0n
+  cachedSub35Addr = 0n
   cachedGdmAddr = 0n
   cachedLiveStockAddr = '0x0'
   cachedLiveCountAddr = '0x0'
@@ -157,6 +163,7 @@ export function clearPlayerAndGdmSessionCaches(): void {
   lastGdmRescanTime = 0
   lastHashesReadTime = 0
   lastAgeReadTime = 0
+  lastBssSub36CheckTime = 0
   cachedMasterCollectedIds = null
   cachedMasterHeartContainerIds = null
   cachedMasterHeartPieceIds = null
@@ -308,7 +315,7 @@ async function resolveSubPointersFromPObj(
   pObjPtr: bigint,
   vtables: DynamicVtables,
   validatePObjVt: boolean,
-): Promise<{ sub36Ptr: bigint; sub7Ptr: bigint; sub23Ptr: bigint } | null> {
+): Promise<{ sub35Ptr: bigint; sub36Ptr: bigint; sub7Ptr: bigint; sub23Ptr: bigint } | null> {
   if (pObjPtr <= MIN_GUEST_HEAP_PTR) return null
   const pObjBuf = await readMemoryBuffer(bigintToHex(pObjPtr), 0x60, 500)
   if (!pObjBuf || pObjBuf.length < 0x60) return null
@@ -322,6 +329,7 @@ async function resolveSubPointersFromPObj(
   if (!arrBuf || arrBuf.length < 37 * 8) return null
 
   return {
+    sub35Ptr: arrBuf.readBigUInt64LE(35 * 8),
     sub36Ptr: arrBuf.readBigUInt64LE(36 * 8),
     sub7Ptr: arrBuf.readBigUInt64LE(7 * 8),
     sub23Ptr: arrBuf.readBigUInt64LE(23 * 8),
@@ -350,6 +358,7 @@ async function resolvePlayerFromBss(
     cachedParentObjAddr = pObjPtr
     cachedSub7Addr = subs.sub7Ptr > MIN_GUEST_HEAP_PTR ? subs.sub7Ptr : 0n
     cachedSub23Addr = subs.sub23Ptr > MIN_GUEST_HEAP_PTR ? subs.sub23Ptr : 0n
+    cachedSub35Addr = subs.sub35Ptr > MIN_GUEST_HEAP_PTR ? subs.sub35Ptr : 0n
     return subBuf
   }
   return null
@@ -809,10 +818,13 @@ export async function readLiveTelemetryFromMemory(): Promise<LiveMemoryTelemetry
   }
   let vtables = deriveDynamicVtables(mainBase)
 
-  // 1. Read Sub[36] (0x40 bytes covers pObj + player pos/dir) concurrently with cached Sub[7] + StockNum when warm
+  // 1. Read Sub[36] (0x40 bytes covers pObj + fallback pos/dir) concurrently with cached Sub[35] + Sub[7] + StockNum when warm
   const canSpeculateWarmReads = cachedSub36Addr !== '0x0'
-  const [initialSubBuf, prefetchedPrimaryStrBuf, prefetchedStockBuf] = await Promise.all([
+  const [initialSubBuf, prefetchedSub35Buf, prefetchedPrimaryStrBuf, prefetchedStockBuf] = await Promise.all([
     readMemoryBuffer(cachedSub36Addr, 0x40),
+    canSpeculateWarmReads && cachedSub35Addr > MIN_GUEST_HEAP_PTR
+      ? readMemoryBuffer(bigintToHex(cachedSub35Addr), 0x58, 400)
+      : Promise.resolve(null),
     canSpeculateWarmReads && cachedSub7Addr > MIN_GUEST_HEAP_PTR
       ? readMemoryBuffer(bigintToHex(cachedSub7Addr + 0x34n), 0x80, 400)
       : Promise.resolve(null),
@@ -823,7 +835,19 @@ export async function readLiveTelemetryFromMemory(): Promise<LiveMemoryTelemetry
   let subBuf = initialSubBuf
   let subValid = isValidSub36Buffer(subBuf, vtables.sub36Vt1, vtables.sub36Vt2)
   const initialSubValid = subValid
+  const sub36AddrBeforeRecheck = cachedSub36Addr
   let readFailed = cachedSub36Addr !== '0x0' && subBuf === null
+
+  // Periodically re-verify the cached Sub[36] against the live .bss singleton so a stale
+  // buffer that still has valid vtables (e.g. after streaming into Haunted Wasteland) cannot freeze tracking.
+  if (subValid && lichiiRpc.isConnected() && now - lastBssSub36CheckTime >= PLAYER_BSS_RECHECK_INTERVAL_MS) {
+    lastBssSub36CheckTime = now
+    const bssBuf = await resolvePlayerFromBss(mainBase, vtables)
+    if (isValidSub36Buffer(bssBuf, vtables.sub36Vt1, vtables.sub36Vt2)) {
+      subBuf = bssBuf
+    }
+  }
+  const sub36Switched = cachedSub36Addr !== sub36AddrBeforeRecheck
 
   if (!subValid) {
     // Re-verify mainBase if a previously valid Sub[36] failed (guards against undetected restarts)
@@ -843,9 +867,11 @@ export async function readLiveTelemetryFromMemory(): Promise<LiveMemoryTelemetry
     cachedParentObjAddr = 0n
     cachedSub7Addr = 0n
     cachedSub23Addr = 0n
+    cachedSub35Addr = 0n
 
     // Fast path (~1ms): resolve Sub[36] / Sub[7] / Sub[23] directly from .bss singleton
     if (lichiiRpc.isConnected()) {
+      lastBssSub36CheckTime = now
       subBuf = await resolvePlayerFromBss(mainBase, vtables)
       subValid = isValidSub36Buffer(subBuf, vtables.sub36Vt1, vtables.sub36Vt2)
       readFailed = subBuf === null
@@ -871,43 +897,41 @@ export async function readLiveTelemetryFromMemory(): Promise<LiveMemoryTelemetry
 
   const prevScene = cachedLiveScene
   const pObj = subBuf.readBigUInt64LE(0x10)
-  const x = subBuf.readFloatLE(0x1c)
-  const y = subBuf.readFloatLE(0x20)
-  const z = subBuf.readFloatLE(0x24)
-  const dx = subBuf.readFloatLE(0x28)
-  const dz = subBuf.readFloatLE(0x30)
 
-  let yaw = 0
-  if (Number.isFinite(dx) && Number.isFinite(dz) && Math.hypot(dx, dz) > 0.01) {
-    yaw = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360
-  }
-
-  const position = {
-    x: Number(x.toFixed(2)),
-    y: Number(y.toFixed(2)),
-    z: Number(z.toFixed(2)),
-    yaw: Number(yaw.toFixed(1)),
-  }
-
-  // Refresh scene name from Sub[7] + 0x34 (fallback pObj + 0x768) and age hint from Sub[23] + 0x80
+  // Refresh scene name from Sub[7] + 0x34 (fallback pObj + 0x768), Sub[35] live transform, and age hint from Sub[23] + 0x80
+  let sub35Buf: Buffer | null =
+    initialSubValid && !sub36Switched ? prefetchedSub35Buf : null
   if (pObj > MIN_GUEST_HEAP_PTR) {
     let primaryStrBuf: Buffer | null = null
-    if (pObj !== cachedParentObjAddr) {
+    if (pObj !== cachedParentObjAddr || sub36Switched) {
       cachedParentObjAddr = pObj
       const subs = await resolveSubPointersFromPObj(pObj, vtables, false)
       if (subs) {
         cachedSub7Addr = subs.sub7Ptr > MIN_GUEST_HEAP_PTR ? subs.sub7Ptr : 0n
         cachedSub23Addr = subs.sub23Ptr > MIN_GUEST_HEAP_PTR ? subs.sub23Ptr : 0n
+        cachedSub35Addr = subs.sub35Ptr > MIN_GUEST_HEAP_PTR ? subs.sub35Ptr : 0n
       }
-      primaryStrBuf =
+      ;[primaryStrBuf, sub35Buf] = await Promise.all([
         cachedSub7Addr > MIN_GUEST_HEAP_PTR
-          ? await readMemoryBuffer(bigintToHex(cachedSub7Addr + 0x34n), 0x80, 400)
-          : null
-    } else if (cachedSub7Addr > MIN_GUEST_HEAP_PTR) {
-      primaryStrBuf =
-        initialSubValid && prefetchedPrimaryStrBuf !== null
-          ? prefetchedPrimaryStrBuf
-          : await readMemoryBuffer(bigintToHex(cachedSub7Addr + 0x34n), 0x80, 400)
+          ? readMemoryBuffer(bigintToHex(cachedSub7Addr + 0x34n), 0x80, 400)
+          : Promise.resolve(null),
+        cachedSub35Addr > MIN_GUEST_HEAP_PTR
+          ? readMemoryBuffer(bigintToHex(cachedSub35Addr), 0x58, 400)
+          : Promise.resolve(null),
+      ])
+    } else {
+      const [fetchedStrBuf, fetchedSub35Buf] = await Promise.all([
+        cachedSub7Addr > MIN_GUEST_HEAP_PTR
+          ? initialSubValid && !sub36Switched && prefetchedPrimaryStrBuf !== null
+            ? Promise.resolve(prefetchedPrimaryStrBuf)
+            : readMemoryBuffer(bigintToHex(cachedSub7Addr + 0x34n), 0x80, 400)
+          : Promise.resolve(null),
+        cachedSub35Addr > MIN_GUEST_HEAP_PTR && sub35Buf === null
+          ? readMemoryBuffer(bigintToHex(cachedSub35Addr), 0x58, 400)
+          : Promise.resolve(sub35Buf),
+      ])
+      primaryStrBuf = fetchedStrBuf
+      sub35Buf = fetchedSub35Buf
     }
     let bcettMatch =
       primaryStrBuf
@@ -931,6 +955,9 @@ export async function readLiveTelemetryFromMemory(): Promise<LiveMemoryTelemetry
     }
 
     const sceneChanged = cachedLiveScene !== prevScene
+    if (sceneChanged) {
+      lastBssSub36CheckTime = 0
+    }
     if (!cachedLiveAgeHint && lichiiRpc.isConnected() && (sceneChanged || now - lastAgeReadTime > 1000)) {
       lastAgeReadTime = now
       if (cachedSub23Addr > MIN_GUEST_HEAP_PTR) {
@@ -942,6 +969,27 @@ export async function readLiveTelemetryFromMemory(): Promise<LiveMemoryTelemetry
         }
       }
     }
+  }
+
+  // Prefer Sub[35] (live player world transform: xyz at +0x28, column-major forward dx/dz at +0x3c/+0x54)
+  // because Sub[36] can stay frozen at spawn in zones like Haunted Wasteland.
+  const validSub35 = isValidSub35Buffer(sub35Buf, vtables.sub35Vt1, vtables.sub36Vt2) ? sub35Buf : null
+  const x = validSub35 ? validSub35.readFloatLE(0x28) : subBuf.readFloatLE(0x1c)
+  const y = validSub35 ? validSub35.readFloatLE(0x2c) : subBuf.readFloatLE(0x20)
+  const z = validSub35 ? validSub35.readFloatLE(0x30) : subBuf.readFloatLE(0x24)
+  const dx = validSub35 ? validSub35.readFloatLE(0x3c) : subBuf.readFloatLE(0x28)
+  const dz = validSub35 ? validSub35.readFloatLE(0x54) : subBuf.readFloatLE(0x30)
+
+  let yaw = 0
+  if (Number.isFinite(dx) && Number.isFinite(dz) && Math.hypot(dx, dz) > 0.01) {
+    yaw = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360
+  }
+
+  const position = {
+    x: Number(x.toFixed(2)),
+    y: Number(y.toFixed(2)),
+    z: Number(z.toFixed(2)),
+    yaw: Number(yaw.toFixed(1)),
   }
 
   if (!lichiiRpc.isConnected()) {

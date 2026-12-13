@@ -326,6 +326,7 @@ export const LEGACY_SUB36_VT2 = 0x84311f8cn
 export const WORK_BANC_SCENE_PATTERN_HEX = '576f726b2f42616e632f5363656e652f' // "Work/Banc/Scene/"
 
 export type DynamicVtables = {
+  sub35Vt1: bigint
   sub36Vt1: bigint
   sub36Vt2: bigint
   pObjVt: bigint
@@ -344,6 +345,7 @@ export function validateMainBaseHeader(buf: Buffer | null): boolean {
 /** Derives ASLR-adjusted vtable pointers from the discovered main NSO base address. */
 export function deriveDynamicVtables(mainBase: bigint): DynamicVtables {
   return {
+    sub35Vt1: mainBase + 0x04ba0628n,
     sub36Vt1: mainBase + 0x04ba1818n,
     sub36Vt2: mainBase + 0x03ee4f8cn,
     pObjVt: mainBase + 0x04ba27c8n,
@@ -364,6 +366,20 @@ function isValidCoord(x: number, y: number, z: number): boolean {
     Math.abs(z) < 15000 &&
     (Math.abs(x) > 0.001 || Math.abs(y) > 0.001 || Math.abs(z) > 0.001)
   )
+}
+
+/** Validates Sub[35] player live world-transform struct header vtables and coordinates. */
+export function isValidSub35Buffer(
+  buf: Buffer | null,
+  expectedVt1: bigint,
+  expectedVt2: bigint,
+): buf is Buffer {
+  if (!buf || buf.length < 0x58) return false
+  if (buf.readBigUInt64LE(0) !== expectedVt1 || buf.readBigUInt64LE(8) !== expectedVt2) return false
+  const x = buf.readFloatLE(0x28)
+  const y = buf.readFloatLE(0x2c)
+  const z = buf.readFloatLE(0x30)
+  return isValidCoord(x, y, z)
 }
 
 /** Validates Sub[36] player telemetry struct header vtables and non-zero coordinates. */

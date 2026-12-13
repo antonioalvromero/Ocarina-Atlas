@@ -2350,6 +2350,7 @@ describe('Sub[36] and GameDataMgr RAM validators', () => {
     expect(validateMainBaseHeader(null)).toBe(false)
 
     expect(deriveDynamicVtables(0x80c9a000n)).toEqual({
+      sub35Vt1: 0x8583a628n,
       sub36Vt1: 0x8583b818n,
       sub36Vt2: 0x84b7ef8cn,
       pObjVt: 0x8583c7c8n,
@@ -3164,6 +3165,165 @@ describe('Longshot live .bss telemetry resolution (getLichiiTelemetryState)', ()
       const state = await getLichiiTelemetryState()
       expect(state.emulator).toBe('longshot')
       expect(state.source).not.toBe('memory')
+    })
+  })
+
+  it('re-verifies cached Sub[36] against live .bss singleton when the old buffer remains valid', async () => {
+    const mainBase = 0x7000000000n
+    const vtables = deriveDynamicVtables(mainBase)
+    const oldSubSingletonPtr = 0x1000001000n
+    const newSubSingletonPtr = 0x1000002000n
+    const newPObjPtr = 0x1090000000n
+    const newSubArrPtr = 0x1090010000n
+    const newSub7Ptr = 0x1090020000n
+    const newSub23Ptr = 0x1090030000n
+    const newSub36Ptr = 0x1090040000n
+
+    const regions = createLongshotMemoryRegions({
+      mainBase,
+      subSingletonPtr: oldSubSingletonPtr,
+      pObjPtr: 0x1080000000n,
+      subArrPtr: 0x1080010000n,
+      sub7Ptr: 0x1080020000n,
+      sub23Ptr: 0x1080030000n,
+      sub36Ptr: 0x1080040000n,
+      gdmPtr: 0x1f00000000n,
+      intEntriesPtr: 0x1f00100000n,
+      intHashTablePtr: 0x1f00200000n,
+      boolEntriesPtr: 0x1f10100000n,
+      boolHashTablePtr: 0x1f10200000n,
+      masterTablePtr: 0x1ff0000000n,
+      scenePath: 'Work/Banc/Scene/HountedWasteland/HountedWasteland.bcett.json',
+      x: -100.21,
+      y: 99.43,
+      z: -55.81,
+      skulltulaCount: 0,
+      couponCount: 0,
+      collectedSkulltulaIds: new Set(),
+      collectedHeartContainerIds: new Set(),
+      collectedMasterHeartPieceIds: new Set(),
+      collectedBoolHashes: new Set(),
+    })
+
+    const subCount = 40
+    const newSingleton = Buffer.alloc(0x18)
+    newSingleton.writeBigUInt64LE(newPObjPtr, 0x10)
+    const newPObj = Buffer.alloc(0x60)
+    newPObj.writeBigUInt64LE(vtables.pObjVt, 0x00)
+    newPObj.writeUInt32LE(subCount, 0x50)
+    newPObj.writeBigUInt64LE(newSubArrPtr, 0x58)
+    const newSubArr = Buffer.alloc(subCount * 8)
+    newSubArr.writeBigUInt64LE(newSub7Ptr, 7 * 8)
+    newSubArr.writeBigUInt64LE(newSub23Ptr, 23 * 8)
+    newSubArr.writeBigUInt64LE(newSub36Ptr, 36 * 8)
+    const newSub7 = Buffer.alloc(0xb4)
+    Buffer.from('Work/Banc/Scene/HountedWasteland/HountedWasteland.bcett.json\0', 'ascii').copy(newSub7, 0x34)
+    const newSub23 = Buffer.alloc(0x100)
+    Buffer.from('Link_Adult\0', 'ascii').copy(newSub23, 0x80)
+    const newSub36 = Buffer.alloc(0x40)
+    newSub36.writeBigUInt64LE(vtables.sub36Vt1, 0x00)
+    newSub36.writeBigUInt64LE(vtables.sub36Vt2, 0x08)
+    newSub36.writeBigUInt64LE(newPObjPtr, 0x10)
+    newSub36.writeFloatLE(15.5, 0x1c)
+    newSub36.writeFloatLE(99.43, 0x20)
+    newSub36.writeFloatLE(-83.7, 0x24)
+    newSub36.writeFloatLE(1.0, 0x28)
+    newSub36.writeFloatLE(0.0, 0x30)
+
+    regions.push(
+      { base: newSubSingletonPtr, buf: newSingleton },
+      { base: newPObjPtr, buf: newPObj },
+      { base: newSubArrPtr, buf: newSubArr },
+      { base: newSub7Ptr, buf: newSub7 },
+      { base: newSub23Ptr, buf: newSub23 },
+      { base: newSub36Ptr, buf: newSub36 },
+    )
+
+    const nowSpy = vi.spyOn(Date, 'now')
+    const baseNow = 1_700_000_000_000
+    try {
+      await withMockLongshotRpcServer(
+        mainBase,
+        regions,
+        async () => {
+          nowSpy.mockReturnValue(baseNow)
+          const first = await getLichiiTelemetryState()
+          expect(first.source).toBe('memory')
+          expect(first.scene).toBe('HountedWasteland')
+          expect(first.position).toEqual({ x: -100.21, y: 99.43, z: -55.81, yaw: 0 })
+
+          // Repoint MAIN_SUB6_BSS_OFFSET to the new singleton while the old Sub[36] stays valid in memory
+          const sub6Region = regions.find((r) => r.base === mainBase + MAIN_SUB6_BSS_OFFSET)!
+          sub6Region.buf.writeBigUInt64LE(newSubSingletonPtr, 0)
+
+          nowSpy.mockReturnValue(baseNow + 1500)
+          const second = await getLichiiTelemetryState()
+          expect(second.source).toBe('memory')
+          expect(second.scene).toBe('HountedWasteland')
+          expect(second.position?.x).toBe(15.5)
+          expect(second.position?.y).toBe(99.43)
+          expect(second.position?.z).toBe(-83.7)
+        },
+        'rekarina',
+      )
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+
+  it('prefers Sub[35] live player transform over frozen Sub[36] in HountedWasteland', async () => {
+    const mainBase = 0x80c35000n
+    const vtables = deriveDynamicVtables(mainBase)
+    const subArrPtr = 0x1080010000n
+    const sub35Ptr = 0x1080050000n
+
+    const regions = createLongshotMemoryRegions({
+      mainBase,
+      subSingletonPtr: 0x1000001000n,
+      pObjPtr: 0x1080000000n,
+      subArrPtr,
+      sub7Ptr: 0x1080020000n,
+      sub23Ptr: 0x1080030000n,
+      sub36Ptr: 0x1080040000n,
+      gdmPtr: 0x1f00000000n,
+      intEntriesPtr: 0x1f00100000n,
+      intHashTablePtr: 0x1f00200000n,
+      boolEntriesPtr: 0x1f10100000n,
+      boolHashTablePtr: 0x1f10200000n,
+      masterTablePtr: 0x1ff0000000n,
+      scenePath: 'Work/Banc/Scene/HountedWasteland/HountedWasteland.bcett.json',
+      x: -100.21,
+      y: 99.43,
+      z: -55.81,
+      skulltulaCount: 0,
+      couponCount: 0,
+      collectedSkulltulaIds: new Set(),
+      collectedHeartContainerIds: new Set(),
+      collectedMasterHeartPieceIds: new Set(),
+      collectedBoolHashes: new Set(),
+    })
+
+    const subArrRegion = regions.find((r) => r.base === subArrPtr)!
+    subArrRegion.buf.writeBigUInt64LE(sub35Ptr, 35 * 8)
+
+    const sub35 = Buffer.alloc(0x58)
+    sub35.writeBigUInt64LE(vtables.sub35Vt1, 0x00)
+    sub35.writeBigUInt64LE(vtables.sub36Vt2, 0x08)
+    sub35.writeFloatLE(-91.1, 0x28)
+    sub35.writeFloatLE(99.66, 0x2c)
+    sub35.writeFloatLE(-59.49, 0x30)
+    sub35.writeFloatLE(-0.9999, 0x3c)
+    sub35.writeFloatLE(-0.0134, 0x54)
+    regions.push({ base: sub35Ptr, buf: sub35 })
+
+    await withMockLongshotRpcServer(mainBase, regions, async () => {
+      const state = await getLichiiTelemetryState()
+      expect(state.source).toBe('memory')
+      expect(state.scene).toBe('HountedWasteland')
+      expect(state.position?.x).toBe(-91.1)
+      expect(state.position?.y).toBe(99.66)
+      expect(state.position?.z).toBe(-59.49)
+      expect(state.position?.yaw).toBeCloseTo(270.8, 1)
     })
   })
 })

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.0.0] - 2026-12-13
+
+### Added
+- **Interactive Story Walkthrough, Local Detours & People Finder ([#71](https://github.com/antonioalvromero/Ocarina-Atlas/pull/71)):** Added an optional main-story walkthrough with step-by-step directions, checkpoint selection, "While you're here" local side quests/collectibles with spoiler-free gating, Lost Woods live navigation hints, and a searchable People directory with zone markers, courtesy of `@dwk001`.
+- **Full 15-Language Walkthrough Localization:** Translated all walkthrough UI labels, chapters, objectives, steps, side quests, rewards, Lost Woods hints, and People entries across all 15 supported languages (`en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pl`, `pt`, `ru`, `tr`, `uk`, `zh-CN`, `zh-TW`), and aligned the World Map `Guide` / `People` active filter button styling across Windows, Linux, and macOS.
+
+### Fixed
+- **Haunted Wasteland Live Position & Orientation Tracking ([#72](https://github.com/antonioalvromero/Ocarina-Atlas/issues/72)):** Added `Sub[35]` live transform fallback (`sub35Vt1`) and periodic `.bss` player revalidation in `src/lib/lichii/memory-reader.ts` and `src/lib/lichii/rpc-client.ts` so Link's live position and facing direction update accurately in Haunted Wasteland (`HountedWasteland`).
+- **Lost Woods Coordinate Calibration:** Recalibrated `LostWood` / `LostWoods` projection bounds in `src/lib/lichii/coordinate-projection.ts` (`scaleX: 5.1211`, `cx: 384.02`, `scaleZ: 5.9438`, `cz: 555.37`) across all 3 platforms so Link's pin aligns accurately with corridors and exits.
+
 ## [2.9.0] - 2026-12-07
 
 ### Added

@@ -16,7 +16,7 @@ import {
 import { storyRewards } from '../lib/walkthrough-rewards'
 import { WalkthroughDetours } from './WalkthroughDetours'
 import { GuideArticle, useGuideEntryId } from './WalkthroughWiki'
-import { lostWoodsDirection } from '../lib/walkthrough-lost-woods'
+import { lostWoodsDirectionParts } from '../lib/walkthrough-lost-woods'
 
 export const enabledSlot: Slot<boolean> = {
   key: 'walkthrough-enabled',
@@ -70,7 +70,7 @@ export function Walkthrough({ state, viewedZone }: { state: LichiiTelemetryState
 function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; viewedZone?: string; entryId: string | null }) {
   const tracked = canSyncTelemetryProgress(state)
   const live = isLiveMemoryState(state)
-  const { t, tPlace } = useI18n()
+  const { t, tPlace, tWalkthrough } = useI18n()
   const saveScope = state.activeSaveSlot
     ? `${state.activeSaveDir ? `${hashSaveDir(state.activeSaveDir)}-` : ''}${encodeURIComponent(state.activeSaveSlot)}`
     : 'manual'
@@ -111,13 +111,13 @@ function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; vi
         <p className="text-xs font-semibold text-[#e8c04a]">{t('walkthrough.mainStory')}</p>
         {next ? (
           <>
-            <h2 className="mt-0.5 font-serif text-lg leading-tight text-parchment-50">{next.title}</h2>
+            <h2 className="mt-0.5 font-serif text-lg leading-tight text-parchment-50">{tWalkthrough(next.title)}</h2>
             <p className="mt-1 text-xs text-parchment-400">
-              {chapter?.title}{next.age && ` · ${next.age === 'child' ? t('panel.ageChild') : t('panel.ageAdult')}`}
+              {chapter ? tWalkthrough(chapter.title) : ''}{next.age && ` · ${next.age === 'child' ? t('panel.ageChild') : t('panel.ageAdult')}`}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-parchment-200">{localDirection ?? next.hint}</p>
+            <p className="mt-2 text-sm leading-relaxed text-parchment-200">{tWalkthrough(localDirection ?? next.hint)}</p>
             {storyRewards[next.id] && (
-              <p className="mt-1 text-xs font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: storyRewards[next.id]! })}</p>
+              <p className="mt-1 text-xs font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: tWalkthrough(storyRewards[next.id]!) })}</p>
             )}
             {claimingReward && (
               <p className="mt-1 text-xs text-parchment-400">{t('walkthrough.bossLightHint')}</p>
@@ -135,7 +135,7 @@ function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; vi
           <details key={next.id} className="text-sm text-parchment-200">
             <summary className="cursor-pointer text-xs font-semibold text-parchment-100">{t('walkthrough.showSteps')}</summary>
             <ol className="mt-2 list-decimal space-y-1.5 pl-4 leading-relaxed">
-              {next.steps.map((step) => <li key={step}>{step}</li>)}
+              {next.steps.map((step) => <li key={step}>{tWalkthrough(step)}</li>)}
             </ol>
           </details>
           <div className="flex flex-wrap items-center gap-2">
@@ -175,8 +175,8 @@ function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; vi
         >
           <option value="">{t('walkthrough.useTracked')}</option>
           {chapters.map((group) => (
-            <optgroup key={group.title} label={group.title}>
-              {group.objectives.map((objective) => <option key={objective.id} value={objective.id}>{objective.title}</option>)}
+            <optgroup key={group.title} label={tWalkthrough(group.title)}>
+              {group.objectives.map((objective) => <option key={objective.id} value={objective.id}>{tWalkthrough(objective.title)}</option>)}
             </optgroup>
           ))}
         </select>
@@ -198,7 +198,22 @@ function Guide({ state, viewedZone, entryId }: { state: LichiiTelemetryState; vi
 }
 
 function LostWoodsHint({ target }: { target: 'meadow' | 'goron' }) {
+  const { t, tWalkthrough } = useI18n()
   const { mapFraction } = useLichiiPosition()
-  const direction = mapFraction && lostWoodsDirection(mapFraction, target)
-  return direction ? <p className="text-sm font-medium leading-snug text-[#e8c04a]">{direction}</p> : null
+  const parts = mapFraction && lostWoodsDirectionParts(mapFraction, target)
+  if (!parts) return null
+  const junction = tWalkthrough(parts.junction)
+  const dirKey = parts.kind === 'go'
+    ? parts.direction === 'up'
+      ? 'walkthrough.dirUp'
+      : parts.direction === 'down'
+        ? 'walkthrough.dirDown'
+        : parts.direction === 'left'
+          ? 'walkthrough.dirLeft'
+          : 'walkthrough.dirRight'
+    : null
+  const direction = parts.kind === 'continue'
+    ? t('walkthrough.lwContinue', { junction })
+    : t('walkthrough.lwGo', { direction: t(dirKey!), junction })
+  return <p className="text-sm font-medium leading-snug text-[#e8c04a]">{direction}</p>
 }

@@ -506,7 +506,7 @@ function ItemPinPopover({
   evalOptions?: Pick<RequirementEvalOptions, 'collectedBeanIds' | 'beanAutoSynced'>
   onClose: () => void
 }) {
-  const { t, tItemName } = useI18n()
+  const { t, tItemName, tWalkthrough } = useI18n()
   const { icon: Icon, color } = categoryStyle(item.cat)
   const spoilerFree = useStored(spoilerFreeSlot)
   const walkthroughOn = useStored(enabledSlot)
@@ -565,7 +565,7 @@ function ItemPinPopover({
       </div>
       {walkthroughOn && (!spoilerFree || done || solutionRevealed) && (
         <div className="mt-2 space-y-1">
-          <p className="text-xs font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: getPinReward(item) })}</p>
+          <p className="text-xs font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: tWalkthrough(getPinReward(item)) })}</p>
           <GuideRequirements clauses={missing} />
         </div>
       )}

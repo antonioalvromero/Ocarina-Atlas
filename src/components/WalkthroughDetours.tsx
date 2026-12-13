@@ -37,15 +37,22 @@ function SideEntry({
   zone: string
   open: boolean
 }) {
-  const { t } = useI18n()
+  const { t, tWalkthrough } = useI18n()
+  const formatBlocker = (blocker: string) => {
+    const needs = /^Needs (\d+) Gold Skulltula Tokens$/.exec(blocker)
+    if (needs) return t('walkthrough.needsTokens', { count: needs[1]! })
+    const progress = /^(\d+) \/ (\d+) Gold Skulltula Tokens$/.exec(blocker)
+    if (progress) return t('walkthrough.tokenProgress', { count: progress[1]!, total: progress[2]! })
+    return tWalkthrough(blocker)
+  }
   return (
     <details open={open || undefined}>
-      <summary className="cursor-pointer text-xs font-semibold">{entry.title}<TimeIcon time={entry.time} /></summary>
+      <summary className="cursor-pointer text-xs font-semibold">{tWalkthrough(entry.title)}<TimeIcon time={entry.time} /></summary>
       <div className="ml-3 mt-1 space-y-2 text-xs leading-relaxed text-parchment-200">
-        <p className="font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: entry.reward })}</p>
-        {entry.blockers.map((blocker) => <p key={blocker}>{blocker}</p>)}
+        <p className="font-medium text-[#e8c04a]">{t('walkthrough.reward', { reward: tWalkthrough(entry.reward) })}</p>
+        {entry.blockers.map((blocker) => <p key={blocker}>{formatBlocker(blocker)}</p>)}
         <GuideRequirements clauses={entry.missing} />
-        <p>{entry.directions}</p>
+        <p>{tWalkthrough(entry.directions)}</p>
         <div className="flex flex-wrap gap-2">
           <Link to="/$zone" params={{ zone }} hash={guideHash(entry.id)} className="underline">{t('walkthrough.linkObjective')}</Link>
           {!entry.repeatable && (
@@ -70,7 +77,7 @@ export function WalkthroughDetours({
   entryId: string | null
 }) {
   const place = findPlace(zone)
-  const { t, tCategory, tItemName } = useI18n()
+  const { t, tCategory, tItemName, tWalkthrough } = useI18n()
   const done = useStored(officialDoneSlot)
   const spoilerFree = useStored(spoilerFreeSlot)
   const scope = useMemo<Slot<string[]>>(
@@ -127,7 +134,7 @@ export function WalkthroughDetours({
                       {spoilerFree && !isDone ? tCategory(item.cat) : tItemName(item.id, item.name)}
                     </Link>
                     <TimeIcon time={getPinTime(item, options.age)} />
-                    {(!spoilerFree || isDone) && <p>{reward}</p>}
+                    {(!spoilerFree || isDone) && <p>{tWalkthrough(reward)}</p>}
                     <p className="text-parchment-400">
                       {[
                         item.cat === 'bean' || item.age === 'child' ? t('panel.ageChild') : item.age === 'adult' ? t('panel.ageAdult') : '',

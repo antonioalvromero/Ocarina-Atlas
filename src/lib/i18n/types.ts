@@ -28,6 +28,7 @@ export type GuideItemTranslation = {
 export type GuideTranslationFile = {
   places: Record<string, GuidePlaceTranslation>
   items: Record<string, GuideItemTranslation>
+  walkthrough?: Record<string, string>
 }
 
 export type LocaleBundle<TKey extends string = string> = {

@@ -166,6 +166,14 @@ const EN_MESSAGES = {
   'walkthrough.off': 'off',
   'walkthrough.searchPeople': 'Search people',
   'walkthrough.noPeople': 'No matching people in the guide.',
+  'walkthrough.lwContinue': 'Continue through {junction}.',
+  'walkthrough.lwGo': 'On the map, go {direction} toward {junction}.',
+  'walkthrough.dirUp': 'up',
+  'walkthrough.dirDown': 'down',
+  'walkthrough.dirLeft': 'left',
+  'walkthrough.dirRight': 'right',
+  'walkthrough.needsTokens': 'Needs {count} Gold Skulltula Tokens',
+  'walkthrough.tokenProgress': '{count} / {total} Gold Skulltula Tokens',
 
   'world.mapAlt': 'Map of Hyrule',
   'world.stats': 'Stats',
@@ -690,6 +698,11 @@ export function translateItemHint(itemId: string, fallback: string, locale: Loca
   return translated && translated.length > 0 ? translated : fallback
 }
 
+export function translateWalkthrough(text: string, locale: Locale): string {
+  const translated = GUIDE_TRANSLATIONS[locale]?.walkthrough?.[text]
+  return translated && translated.length > 0 ? translated : text
+}
+
 export type I18nApi = {
   locale: Locale
   setLocale: (next: Locale) => void
@@ -702,6 +715,7 @@ export type I18nApi = {
   tItemName: (itemId: string, fallback: string) => string
   tItemDesc: (itemId: string, fallback: string) => string
   tItemHint: (itemId: string, fallback: string) => string
+  tWalkthrough: (text: string) => string
 }
 
 /**
@@ -754,6 +768,10 @@ export function useI18n(): I18nApi {
     (itemId: string, fallback: string) => translateItemHint(itemId, fallback, locale),
     [locale, revision],
   )
+  const tWalkthrough = useCallback(
+    (text: string) => translateWalkthrough(text, locale),
+    [locale, revision],
+  )
 
   return useMemo(
     () => ({
@@ -768,7 +786,8 @@ export function useI18n(): I18nApi {
       tItemName,
       tItemDesc,
       tItemHint,
+      tWalkthrough,
     }),
-    [locale, revision, t, tCategory, tPlace, tRegion, tRequirement, tPlaceIntro, tItemName, tItemDesc, tItemHint],
+    [locale, revision, t, tCategory, tPlace, tRegion, tRequirement, tPlaceIntro, tItemName, tItemDesc, tItemHint, tWalkthrough],
   )
 }

@@ -96,14 +96,15 @@ const people: readonly Person[] = [
 const peopleSlot: Slot<boolean> = { key: 'atlas-people-visible', empty: false, parse: (value) => value === true }
 
 export function PeopleControl({ zone }: { zone?: string }) {
-  const { t, tPlace } = useI18n()
+  const { t, tPlace, tWalkthrough } = useI18n()
   const shown = useStored(peopleSlot)
   const hash = useLocation({ select: (location) => location.hash })
   const linkedPerson = /^#?person-([a-z0-9-]+)$/.exec(hash)?.[1]
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
-  const results = people.filter((person) => term ? person.name.toLowerCase().includes(term) :
-    linkedPerson ? person.id === linkedPerson : !zone || person.locations.some((point) => point.zone === zone),
+  const results = people.filter((person) => term
+    ? person.name.toLowerCase().includes(term) || tWalkthrough(person.name).toLowerCase().includes(term)
+    : linkedPerson ? person.id === linkedPerson : !zone || person.locations.some((point) => point.zone === zone),
   )
   return (
     <div data-pin className={`pointer-events-auto text-xs text-parchment-50 ${shown ? 'w-64 rounded-lg border border-ink-600/80 bg-ink-950/90 p-2.5 shadow-lg' : ''}`}>
@@ -130,7 +131,7 @@ export function PeopleControl({ zone }: { zone?: string }) {
             {results.map((person) => (
               <li key={person.id}>
                 <details open={linkedPerson === person.id || undefined}>
-                  <summary className="cursor-pointer font-medium">{person.name}</summary>
+                  <summary className="cursor-pointer font-medium">{tWalkthrough(person.name)}</summary>
                   <ul className="mt-1 space-y-1.5 pl-2 text-parchment-200">
                     {person.locations.map((point) => {
                       const place = findPlace(point.zone)
@@ -141,7 +142,7 @@ export function PeopleControl({ zone }: { zone?: string }) {
                             {placeLabel}
                           </Link>
                           {point.age && ` (${point.age === 'child' ? t('panel.ageChild') : t('panel.ageAdult')})`}
-                          <p>{point.where}</p>
+                          <p>{tWalkthrough(point.where)}</p>
                         </li>
                       )
                     })}

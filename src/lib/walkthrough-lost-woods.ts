@@ -60,7 +60,11 @@ function pathsTo(destination: JunctionId) {
 const meadowPaths = pathsTo(9)
 const goronPaths = pathsTo(4)
 
-export function lostWoodsDirection(point: Fraction, target: 'meadow' | 'goron'): string | null {
+export type LostWoodsDirectionParts =
+  | { kind: 'continue'; junction: string }
+  | { kind: 'go'; direction: 'up' | 'down' | 'left' | 'right'; junction: string }
+
+export function lostWoodsDirectionParts(point: Fraction, target: 'meadow' | 'goron'): LostWoodsDirectionParts | null {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null
   const paths = target === 'meadow' ? meadowPaths : goronPaths
   let closestDistance = .083 ** 2
@@ -78,9 +82,17 @@ export function lostWoodsDirection(point: Fraction, target: 'meadow' | 'goron'):
   const junction = junctions[next]
   const dx = (junction.x - point.x) * aspect
   const dy = junction.y - point.y
-  if (Math.abs(dx) < .012 && Math.abs(dy) < .012) return `Continue through ${junction.label}.`
+  if (Math.abs(dx) < .012 && Math.abs(dy) < .012) return { kind: 'continue', junction: junction.label }
   const direction = Math.abs(dx) >= Math.abs(dy)
     ? (dx > 0 ? 'right' : 'left')
     : (dy > 0 ? 'down' : 'up')
-  return `On the map, go ${direction} toward ${junction.label}.`
+  return { kind: 'go', direction, junction: junction.label }
+}
+
+export function lostWoodsDirection(point: Fraction, target: 'meadow' | 'goron'): string | null {
+  const parts = lostWoodsDirectionParts(point, target)
+  if (!parts) return null
+  return parts.kind === 'continue'
+    ? `Continue through ${parts.junction}.`
+    : `On the map, go ${parts.direction} toward ${parts.junction}.`
 }

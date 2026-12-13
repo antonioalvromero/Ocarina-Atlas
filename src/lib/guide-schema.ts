@@ -5,7 +5,7 @@ export type GuideValidationResult = {
   errors: string[]
 }
 
-const ALLOWED_TOP_LEVEL_KEYS = new Set(['places', 'items'])
+const ALLOWED_TOP_LEVEL_KEYS = new Set(['places', 'items', 'walkthrough'])
 const ALLOWED_PLACE_KEYS = new Set(['intro'])
 const ALLOWED_ITEM_KEYS = new Set(['name', 'desc', 'hint'])
 
@@ -51,7 +51,19 @@ export function validateGuideTranslation(
 
   for (const key of Object.keys(guide)) {
     if (!ALLOWED_TOP_LEVEL_KEYS.has(key)) {
-      errors.push(`Unexpected top-level key "${key}". Expected only "places" and "items".`)
+      errors.push(`Unexpected top-level key "${key}". Expected only "places", "items", and optional "walkthrough".`)
+    }
+  }
+
+  if (guide.walkthrough !== undefined) {
+    if (!isPlainObject(guide.walkthrough)) {
+      errors.push('Invalid top-level "walkthrough" object.')
+    } else {
+      for (const [k, v] of Object.entries(guide.walkthrough)) {
+        if (typeof v !== 'string' || v.trim().length === 0) {
+          errors.push(`walkthrough.${JSON.stringify(k)}: translation must be a non-empty string.`)
+        }
+      }
     }
   }
 

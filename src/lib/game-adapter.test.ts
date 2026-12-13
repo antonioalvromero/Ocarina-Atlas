@@ -206,7 +206,7 @@ describe('validateGuideTranslation and hasBalancedBoldMarkers', () => {
     expect(validateGuideTranslation(null, MINI_DATASET).valid).toBe(false)
     expect(validateGuideTranslation([], MINI_DATASET).valid).toBe(false)
     expect(validateGuideTranslation({ extra: true }, MINI_DATASET).errors).toContain(
-      'Unexpected top-level key "extra". Expected only "places" and "items".',
+      'Unexpected top-level key "extra". Expected only "places", "items", and optional "walkthrough".',
     )
 
     const brokenGuide = {

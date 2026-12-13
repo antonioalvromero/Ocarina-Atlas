@@ -67,11 +67,11 @@ export const SCENE_TO_PLACE: Record<
   },
   LostWood: {
     placeId: 'perdido',
-    capture: { camX: 6.0, camY: 200.0, camZ: -1.0, height: 400.0, scaleX: 3.875, cx: 434.37, scaleZ: 3.363636, cz: 529.89 },
+    capture: { camX: 6.0, camY: 200.0, camZ: -1.0, height: 400.0, scaleX: 5.1211, cx: 384.02, scaleZ: 6.5148, cz: 561.19 },
   },
   LostWoods: {
     placeId: 'perdido',
-    capture: { camX: 6.0, camY: 200.0, camZ: -1.0, height: 400.0, scaleX: 3.875, cx: 434.37, scaleZ: 3.363636, cz: 529.89 },
+    capture: { camX: 6.0, camY: 200.0, camZ: -1.0, height: 400.0, scaleX: 5.1211, cx: 384.02, scaleZ: 6.5148, cz: 561.19 },
   },
   SacredForestMeadow: {
     placeId: 'prado',
